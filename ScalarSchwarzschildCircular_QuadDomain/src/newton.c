@@ -8,8 +8,15 @@ int newton(parameters par, double *X)
 	F     = dvector(0, Ntotal);
 	DX    = dvector(0, Ntotal);
 
-	
-	
+	// FD preconditioner: for linear problems J_FD does not depend on X and is built only once (see JFD_REBUILD)
+	JFD_Components JFD;
+	double time_JFD = omp_get_wtime();
+	get_BandMatrix(par, X, &JFD);
+	time_JFD = omp_get_wtime() - time_JFD;
+	if (Newton_verb == 1){
+		fprintf(par.fout, " FD preconditioner: construction + band LU time = %3.3e s\n", time_JFD);fflush(0);
+	}
+
 	F_of_X(par, X, F);
 	// PrintVector(par, F, 0, Ntotal);
 
@@ -34,7 +41,11 @@ int newton(parameters par, double *X)
 
 		par.bicgstab_tol = bicgstab_decr*norm;
 
-		output_bicgstab = bicgstab(par, X, DX, F, &normres);
+		if(JFD_REBUILD == 1 && iter > 1){
+			free_bandMatrix(par, &JFD);
+			get_BandMatrix(par, X, &JFD);
+		}
+		output_bicgstab = bicgstab(par, X, DX, F, &normres, JFD);
 // 		printf("in newton after bicgstab\n"); exit(1);
 		
 		for (j = 0; j < ntotal; j++) X[j] -= DX[j];
@@ -60,12 +71,13 @@ int newton(parameters par, double *X)
 
 	// PrintVector(par, F, 0, Ntotal);
 
+	free_bandMatrix(par, &JFD);
 	free_dvector(F,    0, Ntotal);
-	free_dvector(DX,   0, Ntotal);	
+	free_dvector(DX,   0, Ntotal);
 	return iter;
 }
 //-----------------------------------------------------------------------------
-int bicgstab(parameters par, double *X, double *DX, double *F, double *normres)
+int bicgstab(parameters par, double *X, double *DX, double *F, double *normres, JFD_Components JFD)
 {	// Biconjugate Stabilized Gradient Method, see pages 1, 2, http://www.netlib.org/templates/
 	int Ntotal=par.Ntotal,ntotal=Ntotal+1, iter, n;
 	double alpha = 0., beta = 0., rho = 0., rho1 = 1., rhotol = 1e-50, omega = 1.0e-50, omegatol = 1e-50,
@@ -77,8 +89,7 @@ int bicgstab(parameters par, double *X, double *DX, double *F, double *normres)
 	rt = dvector(0, ntotal-1);		t  = dvector(0, ntotal-1);
 	
 	
-	JFD_Components JFD;	
-	get_BandMatrix(par, X, &JFD);	
+	// JFD (FD preconditioner) is now built in newton() and passed as argument
 	// printf("m1=%d, m2=%d\n", JFD.m1, JFD.m2);
 	// exit(-1);
 
@@ -158,11 +169,9 @@ int bicgstab(parameters par, double *X, double *DX, double *F, double *normres)
 		
 		if (fabs(omega) < omegatol)  break;
 	}
-	
 
-	free_bandMatrix(par,&JFD);
-	
-	free_dvector(p,  0, ntotal-1); 		free_dvector(ph, 0, ntotal-1); 
+
+	free_dvector(p,  0, ntotal-1);		free_dvector(ph, 0, ntotal-1); 
 	free_dvector(q,  0, ntotal-1); 		free_dvector(r,  0, ntotal-1);
 	free_dvector(s,  0, ntotal-1); 		free_dvector(sh, 0, ntotal-1); 
 	free_dvector(rt, 0, ntotal-1); 		free_dvector(t,  0, ntotal-1);
@@ -183,8 +192,9 @@ int bicgstab(parameters par, double *X, double *DX, double *F, double *normres)
 //--------------------------------------------------------------------------------------------------------------------
 void get_BandMatrix(parameters par, double *X, JFD_Components *JFD){
 
-    int n=par.ntotal - nPar, N = n-1, NPar = nPar-1,       
-        maxcol = nFields*STENCILSIZE;
+    int n=par.ntotal - nPar, N = n-1, NPar = nPar-1, i, m1_natural, m2_natural, m1_alloc, maxcol;
+
+    (*JFD).maxcol = maxcol = 2*nFields*STENCILSIZE; // interface rows couple to the stencils of two domains
     
 //  allocating the components of JFD
     (*JFD).J_UL         = dmatrix(0, N, 0, maxcol-1);	fill0_dmatrix((*JFD).J_UL,        0, n,   0, maxcol);
@@ -199,8 +209,24 @@ void get_BandMatrix(parameters par, double *X, JFD_Components *JFD){
 
     Get_JFD_Matrix(par, X, JFD);
 
+//  ordering of the band matrix: Reverse Cuthill-McKee on the sparsity pattern of J_FD
+    (*JFD).n_of_Index   = ivector(0, N);
+    (*JFD).Index_of_n   = ivector(0, N);
+    (*JFD).row_scale    = dvector(0, N);
+    for(i=0; i<n; i++) (*JFD).n_of_Index[i] = (*JFD).Index_of_n[i] = i;
+    Get_Bandwidth(par, *JFD, (*JFD).n_of_Index, &m1_natural, &m2_natural);
+
+    Get_RCM_Ordering(n, (*JFD).ncols_J_UL, (*JFD).cols_J_UL, (*JFD).n_of_Index, (*JFD).Index_of_n);
+    Get_Bandwidth(par, *JFD, (*JFD).n_of_Index, &(*JFD).m1, &(*JFD).m2);
+
+    if (Newton_verb == 1){
+      fprintf(par.fout, " FD preconditioner: n = %d, bandwidth (m1, m2): natural ordering = (%d, %d), RCM ordering = (%d, %d)\n",
+              n, m1_natural, m2_natural, (*JFD).m1, (*JFD).m2);fflush(0);
+    }
+
+    m1_alloc = maximum2((*JFD).m1, 1);
     (*JFD).K_UL         = dmatrix(1, n, 1, (*JFD).m1+(*JFD).m2+1); fill0_dmatrix((*JFD).K_UL,    1, n+1, 1, (*JFD).m1+(*JFD).m2+2);    
-    (*JFD).Kl_UL        = dmatrix(1, n, 1, (*JFD).m1);			   fill0_dmatrix((*JFD).Kl_UL,   1, n+1, 1, (*JFD).m1+1);
+    (*JFD).Kl_UL        = dmatrix(1, n, 1, m1_alloc);			   fill0_dmatrix((*JFD).Kl_UL,   1, n+1, 1, m1_alloc+1);
     (*JFD).iK_UL        = ivector(1, n);						   fill0_ivector((*JFD).iK_UL,   1, n+1);
 //     
     if(nPar>0){
@@ -216,7 +242,7 @@ void get_BandMatrix(parameters par, double *X, JFD_Components *JFD){
 void free_bandMatrix(parameters par,JFD_Components *JFD){
 
   int n=par.ntotal - nPar, N = n-1, NPar = nPar-1,       
-      maxcol = nFields*STENCILSIZE;
+      maxcol = (*JFD).maxcol, m1_alloc = maximum2((*JFD).m1, 1);
 
   free_dmatrix((*JFD).J_UL, 0, N, 0, maxcol-1);
   if(nPar>0){
@@ -233,31 +259,48 @@ void free_bandMatrix(parameters par,JFD_Components *JFD){
   free_imatrix((*JFD).cols_J_UL, 0, N, 0, maxcol-1);
   free_ivector((*JFD).ncols_J_UL , 0, N);	  
   free_dmatrix((*JFD).K_UL , 1, n,    1, (*JFD).m1+(*JFD).m2+1);
-  free_dmatrix((*JFD).Kl_UL, 1, n,    1, (*JFD).m1);
+  free_dmatrix((*JFD).Kl_UL, 1, n,    1, m1_alloc);
   free_ivector((*JFD).iK_UL, 1, n);
+
+  free_ivector((*JFD).n_of_Index, 0, N);
+  free_ivector((*JFD).Index_of_n, 0, N);
+  free_dvector((*JFD).row_scale, 0, N);
 
   return;
 }
 // -------------------------------------------------------------------------------
-void Get_boundary_i1(parameters par, int jdom, int *adom, int *ai0, int *ai1, int *aj0, int *aj1, int *mdom)
-{
-	int d = FD_ORDER/2 + 1;
-	adom[*mdom] = jdom;
-	ai0[*mdom]  = par.N1[jdom]-d;
-	ai1[*mdom]  = par.N1[jdom];
-	aj0[*mdom]  = aj0[0];
-	aj1[*mdom]  = aj1[0];
-	*mdom += 1;
-}
-// -------------------------------------------------------------------------------
-void Get_boundary_i2(parameters par, int jdom, int *adom, int *ai0, int *ai1, int *aj0, int *aj1, int *mdom)
-{
-	int d = FD_ORDER/2 + 1;
-	adom[*mdom] = jdom;
-	ai0[*mdom]  = ai0[0]; //par.N1[jdom]-d;
-	ai1[*mdom]  = ai1[0]; //par.N1[jdom];
-	aj0[*mdom]  = par.N2[jdom]-d;
-	aj1[*mdom]  = par.N2[jdom];
+void Get_Interface_gridpoints(parameters par, int iDom, int iEdge, int ai0_box, int ai1_box, int aj0_box, int aj1_box, 
+                              int *mdom, int *adom, int *ai0, int *ai1, int *aj0, int *aj1)
+{	// If the box [ai0_box, ai1_box] x [aj0_box, aj1_box] of domain iDom touches the edge iEdge, and this edge is 
+	// glued to a neighbouring domain (see set_Interfaces), then the interface conditions of the neighbouring domain 
+	// read the field at the box points on that edge. The corresponding interface points of the neighbouring domain 
+	// are appended to the list (adom, ai0, ai1, aj0, aj1).
+	int jDom  = par.Interface_Dom[iDom][iEdge],
+	    jEdge = par.Interface_Edge[iDom][iEdge],
+	    t0, t1; // tangential index range on the edge
+
+	if(jDom < 0) return;
+
+	switch(iEdge){
+		case EDGE_1_LHS: if(ai0_box != 0)              return;  t0 = aj0_box; t1 = aj1_box; break;
+		case EDGE_1_RHS: if(ai1_box != par.N1[iDom])   return;  t0 = aj0_box; t1 = aj1_box; break;
+		case EDGE_2_LHS: if(aj0_box != 0)              return;  t0 = ai0_box; t1 = ai1_box; break;
+		case EDGE_2_RHS: if(aj1_box != par.N2[iDom])   return;  t0 = ai0_box; t1 = ai1_box; break;
+		default:
+			fprintf(stderr, "Error in Get_Interface_gridpoints: iEdge = %d does not exist\n", iEdge);
+			exit(-1);
+	}
+
+	adom[*mdom] = jDom;
+	switch(jEdge){
+		case EDGE_1_LHS: ai0[*mdom] = ai1[*mdom] = 0;            aj0[*mdom] = t0; aj1[*mdom] = t1; break;
+		case EDGE_1_RHS: ai0[*mdom] = ai1[*mdom] = par.N1[jDom]; aj0[*mdom] = t0; aj1[*mdom] = t1; break;
+		case EDGE_2_LHS: aj0[*mdom] = aj1[*mdom] = 0;            ai0[*mdom] = t0; ai1[*mdom] = t1; break;
+		case EDGE_2_RHS: aj0[*mdom] = aj1[*mdom] = par.N2[jDom]; ai0[*mdom] = t0; ai1[*mdom] = t1; break;
+		default:
+			fprintf(stderr, "Error in Get_Interface_gridpoints: jEdge = %d does not exist\n", jEdge);
+			exit(-1);
+	}
 	*mdom += 1;
 }
 // -------------------------------------------------------------------------------
@@ -265,101 +308,48 @@ void Get_gridpoints(parameters par, int n, int *mdom, int *adom, int *ai0, int *
 {	// Getting the relevant gridpoints at which for a given unit vector DX the evaluation of the
 	// field equations and boundary conditions yields a non-vanishing entry for J*DX
 	// At the exit:
-	//      mdom: number of domains within which relevant gridpoints are located
+	//      mdom: number of boxes (at most 1+nEdges) within which relevant gridpoints are located
 	//      for (jdom = 0; jdom < mdom; jdom ++) :
-	//          adom[jdom]: contains the number of the domain (jdom), ranging from 0 to 1
+	//          adom[jdom]: contains the number of the domain of the box jdom 
+	//                      (jdom = 0: stencil box in the domain of the unit vector; jdom > 0: interface points of neighbours)
 	//           ai0[jdom]: contains the minimal x1-index of gridpoints in the domain adom[jdom]
 	//           ai1[jdom]: contains the maximal x1-index of gridpoints in the domain adom[jdom]
 	//           aj0[jdom]: contains the minimal x2-index of gridpoints in the domain adom[jdom]
 	//           aj1[jdom]: contains the maximal x2-index of gridpoints in the domain adom[jdom]
 
-	int j, N1, N2, d = FD_ORDER/2 + 1;
+	int idom, iF, i, j, iEdge, N1, N2, d = FD_ORDER/2 + 1; // d: reach of the FD stencils in Get_DerivativesFinDif_grid
 	
-	// if(n < n_2D){
-		int idom, iF, i;
-		// 	n_v   = par.n_v_of_n[n], 
-		// 	num_v = par.num_v; // = n_2D - par.nt[nDom-1]*NPOT; X[0]..X[num_v-1]: non-trivial v-values
-
-		// Get_Indices_From_n_v(par, n_v, &idom, &iF, &i, &j);
-		Get_Indices_From_Index(par, n, &idom, &iF, &i, &j);
+	Get_Indices_From_Index(par, n, &idom, &iF, &i, &j);
 		
-		N1 = par.N1[idom];              
-		N2 = par.N2[idom];
+	N1 = par.N1[idom];              
+	N2 = par.N2[idom];
 
-		*mdom   = 1;
-		adom[0] = idom;
+	*mdom   = 1;
+	adom[0] = idom;
+	ai0[0]  = maximum2(0,i-d);
+	ai1[0]  = minimum2(i+d,N1);
+	aj0[0]  = maximum2(0,j-d);
+	aj1[0]  = minimum2(j+d,N2);
 
-		// if (n < num_v){
-			ai0[0] = maximum2(0,i-d);
-			ai1[0] = minimum2(i+d,N1);
-		// }
-		// else{
-			// ai0[0] = 0;
-			// ai1[0] = N1;
-		// }
-		aj0[0] = maximum2(0,j-d);
-		aj1[0] = minimum2(j+d,N2);
+	for(iEdge=0; iEdge<nEdges; iEdge++)
+		Get_Interface_gridpoints(par, idom, iEdge, ai0[0], ai1[0], aj0[0], aj1[0], mdom, adom, ai0, ai1, aj0, aj1);
 
-		// if (idom == 0 && ai1[0] == N1) Get_boundary_i1(par, 1, adom, ai0, ai1, aj0, aj1, mdom);
-		// if (idom == 1 && ai1[0] == N1) Get_boundary_i1(par, 0, adom, ai0, ai1, aj0, aj1, mdom);
-
-		if (idom == 0 && aj1[0] == N2){ 
-			// Get_boundary_i2(par, 1, adom, ai0, ai1, aj0, aj1, mdom);
-				int jdom=1;
-				adom[*mdom] = jdom;
-				ai0[*mdom]  = ai0[0]; //par.N1[jdom]-d;
-				ai1[*mdom]  = ai1[0]; //par.N1[jdom];
-				aj0[*mdom]  = 0;
-				aj1[*mdom]  = d;
-				*mdom += 1;
-		}
-		if (idom == 1 && aj0[0] == 0){ 
-			// Get_boundary_i2(par, 0, adom, ai0, ai1, aj0, aj1, mdom);
-				int jdom=0;
-				adom[*mdom] = 0;
-				ai0[*mdom]  = ai0[0]; //par.N1[jdom]-d;
-				ai1[*mdom]  = ai1[0]; //par.N1[jdom];
-				aj0[*mdom]  = par.N2[jdom]-d;
-				aj1[*mdom]  = par.N2[jdom];
-				*mdom += 1;
-		}
-	// }
-	// else{
-	// 	exit(-1);
-	// 	N2    = par.N2[nDom-1];
-	// 	// n2    = N2+1;
-		
-	// 	j     = n - n_2D;
-	// 	*mdom = nDom;
-	// 	for(jdom=0; jdom<nDom; jdom++){
-	// 		adom[jdom] = jdom;
-	// 		ai0[jdom]  = 0;
-	// 		ai1[jdom]  = par.N1[jdom];
-	// 		if(j>0 && j<N2){
-	// 			int j = n - n_2D;
-	// 			aj0[0] = maximum2(0,j-d);
-	// 			aj1[0] = minimum2(j+d,N2);
-	// 		}
-	// 		else{ // taking ALL gridpoints for extra parameters [ and 1D functions(not implemented) ]
-	// 			aj0[jdom]  = 0;
-	// 			aj1[jdom]  = par.N2[jdom];
-	// 		}
-	// 	}
-	// }
+	return;
 }
 //----------------------------------------------------------------------------------------------------------
-void Get_JFD_Matrix(parameters par, double *X, JFD_Components *JFD){ // Calculating JFD
+void Get_JFD_Matrix(parameters par, double *X, JFD_Components *JFD){ // Calculating JFD (rows and columns in storage indices)
 	int iDom, N1, N2,
-	    Ntotal = par.Ntotal, ntotal=par.ntotal, 
-	    n=ntotal - nPar,
-	    iDom_read, iF, i, j, row, column, mcol, ii, jj, J, i0, i1, j0, j1, jdom,
-	    mdom, adom[nDom], ai0[nDom], aj0[nDom], ai1[nDom], aj1[nDom];
+	    ntotal=par.ntotal, 
+	    n=ntotal - nPar, N = n-1,
+	    iDom_col, iF, i, j, row, column, mcol, ii, jj, J, i0, i1, j0, j1, jdom,
+	    mdom, adom[1+nEdges], ai0[1+nEdges], aj0[1+nEdges], ai1[1+nEdges], aj1[1+nEdges],
+	    *row_stamp;
 	
 	
-	double *JDX, *Eq=dvector(0, nFields-1), *EqPar=dvector(0,nPar),
+	double *Eq=dvector(0, nFields-1), *EqPar=dvector(0,nPar),
 	*ExtraParameters=dvector(0,nPar), *DExtraParameters=dvector(0,nPar);
 
-	derivs_2D W, DW, W_atGrid, DW_atGrid;	
+	derivs_2D W, DW;	
 	allocate_derivs_2D(&W, ntotal);
 	
 	copy_X_to_W(par, X, W);
@@ -367,36 +357,21 @@ void Get_JFD_Matrix(parameters par, double *X, JFD_Components *JFD){ // Calculat
 	get_ExtraPar_from_X(par, X, ExtraParameters);
 	
 	allocate_derivs_2D(&DW, ntotal);
-	fill0_derivs_2D(DW, ntotal);	
+	fill0_derivs_2D(DW, ntotal);	// only once: inside the loop, DW is reset only where it was set
 	fill0_dvector(DExtraParameters,0,nPar);
-	
-	allocate_derivs_2D(&W_atGrid, nFields);
-	allocate_derivs_2D(&DW_atGrid, nFields);
 
-
-	JDX = dvector(0, Ntotal);
-	fill0_dvector(JDX,  0, ntotal);
-
-	(*JFD).m1 = (*JFD).m2 = 0;
+	row_stamp = ivector(0, N); // row_stamp[row] = last column for which row was evaluated
+	for(row=0; row<n; row++) row_stamp[row] = -1;
 
 	for(column = 0; column < n; column ++){	
-		DW.d0[column]=1.;
-		
-
-		Get_Indices_From_Index(par, column, &iDom_read, &iF, &i, &j);
-		// N1=par.N1[iDom_read]; 
-		// N2=par.N2[iDom_read]; 
-		// iDom = iDom_read;	
-
-		// int d = FD_ORDER/2 + 1; 
-	 //      i0 = maximum2(0,i-d);
-	 //      i1 = minimum2(i+d,N1);
-	 //      j0 = maximum2(0,j-d);
-	      // j1 = minimum2(j+d,N2);		
-		
+		Get_Indices_From_Index(par, column, &iDom_col, &iF, &i, &j);
 		Get_gridpoints(par, column, &mdom, adom, ai0, ai1, aj0, aj1);
-		// printf("%d (%d) --- mdom = %d, iDom = %d, iF = %d, i1 = %d, i2 = %d\n", column,n, mdom, iDom_read, iF, i , j);
 
+		// unit vector DX = e_column: its FD derivatives are non-vanishing only within the stencil box (adom[0] = iDom_col)
+		DW.d0[column]=1.;
+		for(jj=aj0[0]; jj<=aj1[0]; jj++)
+			for(ii=ai0[0]; ii<=ai1[0]; ii++)
+				Get_DerivativesFinDif_grid(par, ii, jj, iF, iDom_col, DW);
 		
 		for(jdom=0; jdom < mdom; jdom++){
 			iDom = adom[jdom];
@@ -404,57 +379,44 @@ void Get_JFD_Matrix(parameters par, double *X, JFD_Components *JFD){ // Calculat
 			j0   = aj0[jdom]; j1 = aj1[jdom]; 
 			N1=par.N1[iDom]; 
 			N2=par.N2[iDom]; 
-
-			for(ii=i0; ii<=i1; ii++) 
-				for(jj=j0; jj<=j1; jj++)
-					Get_DerivativesFinDif_grid(par, ii, jj, iF, iDom, DW);
  		
-	    for(jj=j0; jj<=j1; jj++){
-	    	for(ii=i0; ii<=i1; ii++){
-	    		if(ii*jj*( ii-N1 )*( jj-N2 )!=0 )
-	    			LinearFieldEquations(par, W, DW, ExtraParameters, DExtraParameters, iDom, ii, jj, Eq);    		
-	    		else
-	    			LinearBoundaryCondition(par, W, DW, ExtraParameters, DExtraParameters, iDom, ii, jj, Eq);
+			for(jj=j0; jj<=j1; jj++){
+				for(ii=i0; ii<=i1; ii++){
+					if(ii*jj*( ii-N1 )*( jj-N2 )!=0 )
+						LinearFieldEquations(par, W, DW, ExtraParameters, DExtraParameters, iDom, ii, jj, Eq);    		
+					else
+						LinearBoundaryCondition(par, W, DW, ExtraParameters, DExtraParameters, iDom, ii, jj, Eq);
 
-	    		for(J=0;J<nFields; J++){
-	    			row = Index(par, iDom, J, ii, jj);
-	    			JDX[row]=Eq[J];
-	  //   		}
-	  //   	}
-	  //   }
-	  // }
-	  // for(jdom=0; jdom < mdom; jdom++){
-			// iDom = adom[jdom];
-			// i0   = ai0[jdom];	i1 = ai1[jdom];
-			// j0   = aj0[jdom]; j1 = aj1[jdom];
-			// for(J=0;J<nFields; J++){
-			// 	for(jj=j0; jj<=j1; jj++){
-	  //   		for(ii=i0; ii<=i1; ii++){
-	  //   			row = Index(par, iDom, J, ii, jj);
+					for(J=0;J<nFields; J++){
+						row = Index(par, iDom, J, ii, jj);
+						if(row_stamp[row] == column) continue; // row already evaluated for this column
+						row_stamp[row] = column;
 
-	    			if (fabs(JDX[row]) > TINY){
-	    				mcol = (*JFD).ncols_J_UL[row];
-	    				(*JFD).cols_J_UL[row][mcol] =  column;
-	    				(*JFD).J_UL[row][mcol]      =  JDX[row];
-	    				(*JFD).ncols_J_UL[row]     +=  1;
+						if (fabs(Eq[J]) > TINY){
+							mcol = (*JFD).ncols_J_UL[row];
+							if(mcol >= (*JFD).maxcol){
+								fprintf(stderr, "Error in Get_JFD_Matrix: row %d has more than maxcol = %d non-vanishing entries\n", row, (*JFD).maxcol);
+								exit(-1);
+							}
+							(*JFD).cols_J_UL[row][mcol] =  column;
+							(*JFD).J_UL[row][mcol]      =  Eq[J];
+							(*JFD).ncols_J_UL[row]     +=  1;
+						}
+					}
+				}
+			}
+		}
 
-	    				if(column > row) // determining the numbers m1 and m2
-	    					(*JFD).m2=maximum2((*JFD).m2, column-row);
-	    				else
-	    					(*JFD).m1=maximum2((*JFD).m1, row-column);
-	    			}
-	    			// JDX[row] =  0.;
-	    		}
-	    	}
-    	}
-    }
+		for(J=0; J<nPar; J++){
+			LinearParameterEquations(par, W, DW, ExtraParameters, DExtraParameters, EqPar);
+			(*JFD).J_LL[J][column]=EqPar[J];
+		}
 
-    	for(J=0; J<nPar; J++){
-    		LinearParameterEquations(par, W, DW, ExtraParameters, DExtraParameters, EqPar);
-    		(*JFD).J_LL[J][column]=EqPar[J];
-    	}
-    fill0_derivs_2D(DW, ntotal);
-  }
+		// reset DW only within the stencil box (avoids an O(n) reset per column, i.e. O(n^2) in total)
+		for(jj=aj0[0]; jj<=aj1[0]; jj++)
+			for(ii=ai0[0]; ii<=ai1[0]; ii++)
+				fill0_derivs_2D_atIndex(DW, Index(par, iDom_col, iF, ii, jj));
+	}
 	
 	for(column = 0; column < nPar; column ++){
 		DExtraParameters[column]=1.;
@@ -487,9 +449,7 @@ void Get_JFD_Matrix(parameters par, double *X, JFD_Components *JFD){ // Calculat
 
 	free_derivs_2D(&W, ntotal);
 	free_derivs_2D(&DW, ntotal);
-	free_derivs_2D(&W_atGrid, nFields);
-	free_derivs_2D(&DW_atGrid, nFields);
-	free_dvector(JDX, 0, ntotal-1);
+	free_ivector(row_stamp, 0, N);
 	free_dvector(Eq, 0, nFields-1);
 	free_dvector(ExtraParameters, 0, nPar);
 	free_dvector(DExtraParameters, 0, nPar);
@@ -497,23 +457,43 @@ void Get_JFD_Matrix(parameters par, double *X, JFD_Components *JFD){ // Calculat
 
 	return;
 }
+//----------------------------------------------------------------------------------------------------------
+void Get_Bandwidth(parameters par, JFD_Components JFD, int *n_of_Index, int *m1, int *m2){
+	// Lower (m1) and upper (m2) bandwidth of J_UL in the ordering n_of_Index
+	int n=par.ntotal - nPar, row, k, r, c;
+
+	*m1 = *m2 = 0;
+	for(row=0; row<n; row++){
+		r = n_of_Index[row];
+		for(k=0; k<JFD.ncols_J_UL[row]; k++){
+			c = n_of_Index[JFD.cols_J_UL[row][k]];
+			if(c > r) *m2 = maximum2(*m2, c-r);
+			else      *m1 = maximum2(*m1, r-c);
+		}
+	}
+	return;
+}
 // //-----------------------------------------------------------------------------
 void Get_JFD_Components(parameters par, double *X, JFD_Components *JFD){
 // Calculates the remaining components of JFD
  // Note: For the band-matrix operations we use the 'Numerical Recipes in C'
  // which provide the corresponding routines for matrices and vectors with indices
- // starting from 1.
+ // starting from 1. Rows and columns of K_UL follow the ordering n_of_Index.
 	int n=par.ntotal - nPar, N = n-1,
 	    m1=(*JFD).m1, m2=(*JFD).m2,
 		j, k, row_K, col_K, col_J;
-	double d=-1.;
+	double d=-1., row_max;
 
 	for(j=0; j<n; j++){
-		row_K = j+1; // see Note
+		row_max = 0.;
+		for(k=0; k < (*JFD).ncols_J_UL[j]; k++) row_max = dmaximum2(row_max, fabs((*JFD).J_UL[j][k]));
+		(*JFD).row_scale[j] = row_max > 0. ? 1./row_max : 1.;
+
+		row_K = (*JFD).n_of_Index[j]+1; // see Note
 		for(k=0; k < (*JFD).ncols_J_UL[j]; k++){
 			col_J = (*JFD).cols_J_UL[j][k];
-			col_K = col_J+1; // see Note
-			(*JFD).K_UL[row_K][m1+1+col_K-row_K] = (*JFD).J_UL[j][k];	// writing K
+			col_K = (*JFD).n_of_Index[col_J]+1; // see Note
+			(*JFD).K_UL[row_K][m1+1+col_K-row_K] = (*JFD).J_UL[j][k]*(*JFD).row_scale[j];	// writing K (equilibrated)
 		}
 	}
 
@@ -531,7 +511,7 @@ void Get_JFD_Components(parameters par, double *X, JFD_Components *JFD){
 	  for(iF=0; iF<nPar; iF++){
 	    for(j=0; j<n; j++) col_J_UR[j] = (*JFD).J_UR[j][iF];
 	    
-	    banbks((*JFD).K_UL, n, (*JFD).m1, (*JFD).m2, (*JFD).Kl_UL, (*JFD).iK_UL, col_J_UR);
+	    Solve_JFD_UL(par, *JFD, col_J_UR);
 	    
 	    for(j=0; j<n; j++) (*JFD).K_UR[j+1][iF+1] = col_J_UR[j];
 	  }
@@ -553,6 +533,19 @@ void Get_JFD_Components(parameters par, double *X, JFD_Components *JFD){
 	}
 }
 // -------------------------------------------------------------------
+void Solve_JFD_UL(parameters par, JFD_Components JFD, double *b){
+	// Solves J_UL * x = b in place (b and x in storage indices), 
+	// using the band LU decomposition of K_UL (rows/columns in the ordering n_of_Index, rows equilibrated)
+	int n=par.ntotal - nPar, k;
+	double *c = dvector(0, n-1);
+
+	for(k=0; k<n; k++) c[JFD.n_of_Index[k]] = b[k]*JFD.row_scale[k];
+	banbks(JFD.K_UL, n, JFD.m1, JFD.m2, JFD.Kl_UL, JFD.iK_UL, c);
+	for(k=0; k<n; k++) b[k] = c[JFD.n_of_Index[k]];
+
+	free_dvector(c, 0, n-1);
+}
+// -------------------------------------------------------------------
 void PreCond(parameters par, JFD_Components JFD, double *X, double *b, double *Y, double *res){	// Newton Raphson Method, see pages 1, 2
 	int Ntotal = par.Ntotal, n=par.ntotal - nPar, N = n-1, jF, j;
 	double *c_U, *c_L;
@@ -560,7 +553,7 @@ void PreCond(parameters par, JFD_Components JFD, double *X, double *b, double *Y
 	c_U=dvector(0, N);
 	copy_dvector(c_U, b, 0, n);
 	
-	banbks(JFD.K_UL, n, JFD.m1, JFD.m2, JFD.Kl_UL, JFD.iK_UL, c_U);
+	Solve_JFD_UL(par, JFD, c_U);
 	
 	for(j=0; j<n; j++)
 	  Y[j] = c_U[j];

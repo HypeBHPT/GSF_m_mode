@@ -24,7 +24,7 @@
 #define bicgstab_verb 1
 
 
-#define FD_ORDER 4
+#define FD_ORDER 6 // FD preconditioner: with FD_ORDER 2 or 4, BiCGStab stagnates in this 4-domain set-up (as in DoubleDomain, use 6)
 #if FD_ORDER == 2
  #define STENCILSIZE 9 
 #elif FD_ORDER == 4
@@ -33,8 +33,22 @@
  #define STENCILSIZE 49
 #endif
 
-typedef struct PARAMETERS{ 
+#define JFD_REBUILD 0 // 0: FD preconditioner built once per solve (linear problems); 1: rebuilt at every Newton step (non-linear problems)
+
+// Domain connectivity: edges of a domain are labelled
+//   EDGE_1_LHS: j1 = 0,  EDGE_1_RHS: j1 = N1,  EDGE_2_LHS: j2 = 0,  EDGE_2_RHS: j2 = N2
+// Interface_Dom[iDom][iEdge] = neighbouring domain glued at that edge (-1: physical boundary / regularity condition)
+// Interface_Edge[iDom][iEdge] = edge of the neighbouring domain that is glued to it
+// The tangential grid index is assumed to be identical on both sides of an interface (checked in Check_Interfaces)
+#define nEdges 4
+#define EDGE_1_LHS 0
+#define EDGE_1_RHS 1
+#define EDGE_2_LHS 2
+#define EDGE_2_RHS 3
+
+typedef struct PARAMETERS{
 	int N1[nDom], N2[nDom], n1[nDom], n2[nDom], n1n2[nDom+1], n_2D, ntotal, Ntotal, SOLVER_METHOD;//, N1_max[nDom], N2_max[nDom];
+	int Interface_Dom[nDom][nEdges], Interface_Edge[nDom][nEdges];
 	double bicgstab_tol;
 	
 	
@@ -103,11 +117,20 @@ typedef struct COMPLEX_SIGMA_DERIVS_Space{
 
 
 
-typedef struct JFD_COMPONENTS{ 
+typedef struct JFD_COMPONENTS{
 	double	**J_UL, **K_UL, **Kl_UL;
 	int	*ncols_J_UL, **cols_J_UL, *iK_UL,
-		m1, m2;
-		
+		m1, m2, maxcol;
+
+	// Ordering of the band matrix K_UL (Reverse Cuthill-McKee), independent of the storage index in X:
+	//   n_of_Index[Indx] = row/column of K_UL (offset 0) for storage index Indx = Index(par, iDom, iField, j1, j2)
+	//   Index_of_n[n]    = inverse map
+	int *n_of_Index, *Index_of_n;
+
+	// Row equilibration: row j of K_UL is row j of J_UL times row_scale[j] = 1/max_k |J_UL[j][k]|.
+	// Rows near the particle are ~10^10 larger than elsewhere; without scaling the band LU loses accuracy at high N.
+	double *row_scale;
+
 	double	**J_UR, **J_LL, **J_LR, **K_UR, **K_LR;
 	int    *indx_LR;
 	
@@ -125,6 +148,8 @@ void Check_Derivative(parameters par, char *fn, int j1, int j2, derivs_2D W, int
 
 // Routines in "parameters.c"
 void set_parameters(parameters *par, int N, int nbar, int m, double r0);
+void set_Interfaces(parameters *par);
+void Check_Interfaces(parameters par);
 
 // Routines in "solve_equations.c"
 void get_Solution(parameters par, double *X, derivs_2D Sol);
@@ -171,6 +196,7 @@ double complex HyperboloidalEffectiveSource(parameters par, int iDom, int j1, in
 // Routines in "Allocate.c"
 void allocate_derivs_2D(derivs_2D *v, int n);
 void fill0_derivs_2D(derivs_2D v, int n);
+void fill0_derivs_2D_atIndex(derivs_2D v, int indx);
 void free_derivs_2D(derivs_2D *v, int n);
 
 
@@ -184,14 +210,15 @@ int newton_SVN(parameters par, double *X);
 // Routines in "newton.c"
 void get_BandMatrix(parameters par,double *X, JFD_Components *JFD);
 void free_bandMatrix(parameters par,JFD_Components *JFD);
-void Get_boundary_i1(parameters par, int jdom, int *adom, int *ai0, int *ai1, int *aj0, int *aj1, int *mdom);
-void Get_boundary_i2(parameters par, int jdom, int *adom, int *ai0, int *ai1, int *aj0, int *aj1, int *mdom);
+void Get_Interface_gridpoints(parameters par, int iDom, int iEdge, int ai0_box, int ai1_box, int aj0_box, int aj1_box, int *mdom, int *adom, int *ai0, int *ai1, int *aj0, int *aj1);
 void Get_gridpoints(parameters par, int n, int *mdom, int *adom, int *ai0, int *ai1, int *aj0, int *aj1);
 void Get_JFD_Matrix(parameters par, double *X, JFD_Components *JFD);
+void Get_Bandwidth(parameters par, JFD_Components JFD, int *n_of_Index, int *m1, int *m2);
 void Get_JFD_Components(parameters par, double *X, JFD_Components *JFD);
+void Solve_JFD_UL(parameters par, JFD_Components JFD, double *b);
 void PreCond(parameters par, JFD_Components JFD, double *X, double *b, double *Y, double *res);
 void PreCondLU(parameters par, double **J, int *indx, double *X, double *b, double *Y, double *res);
-int bicgstab(parameters par, double *X, double *DX, double *F, double *normres);
+int bicgstab(parameters par, double *X, double *DX, double *F, double *normres, JFD_Components JFD);
 int newton(parameters par, double *X);
 int newton_error(parameters par, double *X);
 
@@ -241,6 +268,7 @@ int Index_Boundary(char grid[], int i, int n);
 void Get_Index_Arrays(parameters *par);
 int Index(parameters par, int iDom, int iField, int j1, int j2);
 void Get_Indices_From_Index(parameters par, int indx, int *idom, int *If, int *i, int *j);
+void Get_RCM_Ordering(int n, int *ncols, int **cols, int *n_of_Index, int *Index_of_n);
 
 // Routines in "output.c"
 void output_Solution(parameters par, double *X);
