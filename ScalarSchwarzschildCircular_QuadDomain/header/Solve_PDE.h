@@ -260,6 +260,7 @@ void get_W_at_Grid(parameters par, int iDom, int j1, int j2, derivs_2D W, derivs
 void get_ExtraPar_from_X(parameters par, double *X, double *ExtraParameters);
 void F_of_X(parameters par, double *X, double *F);
 void J_times_DX(parameters par, double *X, double *DX, double *F);
+void J_times_DX_W(parameters par, derivs_2D W, double *ExtraParameters, double *DX, double *JDX);
 void J_times_DX_FD(parameters par, double *X,double *DX, double *JDX);
 void Jacobian(parameters par, double *X, double **J);
 

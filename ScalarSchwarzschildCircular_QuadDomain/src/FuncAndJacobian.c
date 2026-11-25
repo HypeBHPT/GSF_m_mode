@@ -86,37 +86,41 @@ void F_of_X(parameters par, double *X, double *F)
 }
 //-------------------------------------------------------------------------------
 void J_times_DX(parameters par, double *X,double *DX, double *JDX)
-{
+{	// J(X)*DX: computes the derivatives of the background X, then calls J_times_DX_W.
+	// Inside an iterative solve (bicgstab) X is fixed: compute W once and call J_times_DX_W directly.
+	int Ntotal = par.Ntotal, nTotal = Ntotal+1;
+	double *ExtraParameters=dvector(0,nPar);
+	derivs_2D W;
+
+	allocate_derivs_2D(&W, nTotal);
+	copy_X_to_W(par, X, W);
+	Get_Derivatives(par, W);
+	get_ExtraPar_from_X(par, X, ExtraParameters);
+
+	J_times_DX_W(par, W, ExtraParameters, DX, JDX);
+
+	free_derivs_2D(&W, nTotal);
+	free_dvector(ExtraParameters, 0, nPar);
+	return;
+}
+//-------------------------------------------------------------------------------
+void J_times_DX_W(parameters par, derivs_2D W, double *ExtraParameters, double *DX, double *JDX)
+{	// J(X)*DX with the background X given through its derivatives W (Get_Derivatives) and ExtraParameters
 	int iDom, iFields, j1, j2, Ntotal = par.Ntotal,nTotal = Ntotal+1, N1, N2;
 	
-	double *Eq=dvector(0, nFields-1), *EqPar=dvector(0,nPar),
-	*ExtraParameters=dvector(0,nPar), *DExtraParameters=dvector(0,nPar);
-	derivs_2D W, DW, W_atGrid, DW_atGrid;
+	double *Eq=dvector(0, nFields-1), *EqPar=dvector(0,nPar), *DExtraParameters=dvector(0,nPar);
+	derivs_2D DW;
 	
-	allocate_derivs_2D(&W, nTotal);
 	allocate_derivs_2D(&DW, nTotal);
-	
-	copy_X_to_W(par, X, W);
 	copy_X_to_W(par, DX, DW);
-	get_ExtraPar_from_X(par, X, ExtraParameters);
 	get_ExtraPar_from_X(par, DX, DExtraParameters);
-	
-	Get_Derivatives(par, W);	
 	Get_Derivatives(par, DW);
-	
-	
-	allocate_derivs_2D(&W_atGrid, nFields);
-	allocate_derivs_2D(&DW_atGrid, nFields);
 
 	for(iDom=0; iDom<nDom; iDom++){
 		N1=par.N1[iDom];
 		N2=par.N2[iDom];
 		for(j2=0; j2<=N2; j2++){
 			for(j1=0; j1<=N1; j1++){
-				// get_W_at_Grid(par, iDom, j1, j2, W, W_atGrid);
-				// get_W_at_Grid(par, iDom, j1, j2, DW, DW_atGrid);
-
-	      
 	      if(j1*j2*( j1-N1 )*( j2-N2 )!=0 )
 	      	LinearFieldEquations(par, W, DW, ExtraParameters, DExtraParameters, iDom, j1, j2, Eq);
 				else
@@ -135,12 +139,8 @@ void J_times_DX(parameters par, double *X,double *DX, double *JDX)
 		JDX[Ntotal-iFields] = EqPar[iFields];
 	}
 
-	free_derivs_2D(&W, nTotal);
 	free_derivs_2D(&DW, nTotal);
-	free_derivs_2D(&W_atGrid, nFields);
-	free_derivs_2D(&DW_atGrid, nFields);
 	free_dvector(Eq, 0, nFields-1);
-	free_dvector(ExtraParameters, 0, nPar);
 	free_dvector(DExtraParameters, 0, nPar);
 	free_dvector(EqPar, 0, nPar);	
 

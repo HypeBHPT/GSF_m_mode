@@ -128,8 +128,17 @@ int bicgstab(parameters par, double *X, double *DX, double *F, double *normres, 
 
 	double resprecond;
 
+	// background X is fixed during the solve (also for non-linear problems: J = J(X) within one Newton step):
+	// its derivatives are computed once here instead of in every J_times_DX call
+	double *Xpar = dvector(0, nPar);
+	derivs_2D W;
+	allocate_derivs_2D(&W, ntotal);
+	copy_X_to_W(par, X, W);
+	Get_Derivatives(par, W);
+	get_ExtraPar_from_X(par, X, Xpar);
+
 	// 	compute initial residual rt = r = p = F - J*DX
-	J_times_DX(par, X, DX, r);	
+	J_times_DX_W(par, W, Xpar, DX, r);	
 	for (n = 0; n < ntotal; n++) rt[n] = r[n] = p[n] = F[n] - r[n];
 	
 
@@ -150,7 +159,7 @@ int bicgstab(parameters par, double *X, double *DX, double *F, double *normres, 
 		PreCond(par, JFD,  X, p, ph, &resprecond); //J_FD*ph=p (solve for ph)		
 		// PreCondLU(par, J, indx, X, p, ph, &res);
 		
-		J_times_DX(par, X, ph, q);	// q = J*ph
+		J_times_DX_W(par, W, Xpar, ph, q);	// q = J*ph
 		alpha = rho/scalarproduct(rt, q, ntotal);
 		
 		for (n = 0; n < ntotal; n++) s[n] = r[n] - alpha * q[n];
@@ -168,7 +177,7 @@ int bicgstab(parameters par, double *X, double *DX, double *F, double *normres, 
 		PreCond(par, JFD, X, s, sh, &resprecond);//J_FD*sh=s (solve for sh)
 		// PreCondLU(par, J, indx, X, s, sh, &res);
 
-		J_times_DX(par, X, sh, t);	// t = J*sh
+		J_times_DX_W(par, W, Xpar, sh, t);	// t = J*sh
 		omega = scalarproduct(t, s, ntotal) / scalarproduct(t, t, ntotal);
 		
 		// compute new solution approximation:
@@ -191,6 +200,7 @@ int bicgstab(parameters par, double *X, double *DX, double *F, double *normres, 
 	free_dvector(q,  0, ntotal-1); 		free_dvector(r,  0, ntotal-1);
 	free_dvector(s,  0, ntotal-1); 		free_dvector(sh, 0, ntotal-1); 
 	free_dvector(rt, 0, ntotal-1); 		free_dvector(t,  0, ntotal-1);
+	free_derivs_2D(&W, ntotal);			free_dvector(Xpar, 0, nPar);
 		
 	/* success! returns the number of BiCGStab steps (0 if the initial residual was already below tolerance) */
 	if (converged){
