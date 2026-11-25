@@ -14,7 +14,7 @@ double get_clm(int l, int m){
   return c_lm;
 }
 //----------------------------------------------------------------------------------------
-double complex Get_phi_From_v(parameters par, double sigma, double y, double complex hyp_phi){
+double complex Get_phi_From_v(parameters *par, double sigma, double y, double complex hyp_phi){
   
   double complex phi, Z, dlnZ;  
   func_Z(par, sigma, y,  &Z, &dlnZ);
@@ -37,8 +37,8 @@ complex_derivs_2D get_complex_dervs_conjugate(complex_derivs_2D z){
   return conj_z;
 }
 //----------------------------------------------------------------------------------------
-double get_ToyScndOrdSource(parameters par, complex_sigma_derivs phi_Phys, complex_sigma_derivs conjugate_phi_Phys){
-  double m = 1.*par.m, m2=sqr(m);
+double get_ToyScndOrdSource(parameters *par, complex_sigma_derivs phi_Phys, complex_sigma_derivs conjugate_phi_Phys){
+  double m = 1.*(*par).m, m2=sqr(m);
 
   double complex Toy2ndSource;
 
@@ -50,8 +50,8 @@ double get_ToyScndOrdSource(parameters par, complex_sigma_derivs phi_Phys, compl
   return 2*creal(Toy2ndSource); 
 }
 //----------------------------------------------------------------------------------------
-void get_ToyScndOrdSource_L2Norm(parameters par, int iDom, derivs_2D Sol, double *L2_Toy2ndSource_RR, double *L2_Toy2ndSource_SR){
-  int i1, i2,  N1 = par.N1[iDom], N2 = par.N2[iDom];
+void get_ToyScndOrdSource_L2Norm(parameters *par, int iDom, derivs_2D Sol, double *L2_Toy2ndSource_RR, double *L2_Toy2ndSource_SR){
+  int i1, i2,  N1 = (*par).N1[iDom], N2 = (*par).N2[iDom];
   double  Jac,  **S_2nd_RR = dmatrix(0,N1, 0,N2), **cS_2nd_RR = dmatrix(0,N1, 0,N2),
                 **S_2nd_SR = dmatrix(0,N1, 0,N2), **cS_2nd_SR = dmatrix(0,N1, 0,N2);
   
@@ -75,21 +75,21 @@ void get_ToyScndOrdSource_L2Norm(parameters par, int iDom, derivs_2D Sol, double
       Toy2ndSource_RR = get_ToyScndOrdSource(par, phi_reg_Phys, conjugate_phi_reg_Phys);
       S_2nd_RR[i1][i2] = sqr(Toy2ndSource_RR) * Jac;
       
-      double chi_1 = par.grid_chi_1[iDom][i1], chi_2 = par.grid_chi_2[iDom][i2]; 
-      phi_punc_Phys.d0 = Clenshaw_Chebyshev_2D(par.Re_cheb_PuncField, par.N1_LoadSeff, par.N2_LoadSeff, chi_1, chi_2) + I * Clenshaw_Chebyshev_2D(par.Im_cheb_PuncField, par.N1_LoadSeff, par.N2_LoadSeff, chi_1, chi_2);
-      conjugate_phi_punc_Phys.d0 = Clenshaw_Chebyshev_2D(par.Re_cheb_PuncField, par.N1_LoadSeff, par.N2_LoadSeff, chi_1, chi_2) - I * Clenshaw_Chebyshev_2D(par.Im_cheb_PuncField, par.N1_LoadSeff, par.N2_LoadSeff, chi_1, chi_2);
+      double chi_1 = (*par).grid_chi_1[iDom][i1], chi_2 = (*par).grid_chi_2[iDom][i2]; 
+      phi_punc_Phys.d0 = Clenshaw_Chebyshev_2D((*par).Re_cheb_PuncField, (*par).N1_LoadSeff, (*par).N2_LoadSeff, chi_1, chi_2) + I * Clenshaw_Chebyshev_2D((*par).Im_cheb_PuncField, (*par).N1_LoadSeff, (*par).N2_LoadSeff, chi_1, chi_2);
+      conjugate_phi_punc_Phys.d0 = Clenshaw_Chebyshev_2D((*par).Re_cheb_PuncField, (*par).N1_LoadSeff, (*par).N2_LoadSeff, chi_1, chi_2) - I * Clenshaw_Chebyshev_2D((*par).Im_cheb_PuncField, (*par).N1_LoadSeff, (*par).N2_LoadSeff, chi_1, chi_2);
       Toy2ndSource_SR = get_ToyScndOrdSource(par, phi_reg_Phys, conjugate_phi_punc_Phys);
       S_2nd_SR[i1][i2] = sqr(Toy2ndSource_SR) * Jac;
 
     }
   }
 
-  Chebyshev_Coefficients_2D(S_2nd_RR, cS_2nd_RR, N1, par.grid_1[iDom], N2, par.grid_2[iDom]);
-  Chebyshev_Coefficients_2D(S_2nd_SR, cS_2nd_SR, N1, par.grid_1[iDom], N2, par.grid_2[iDom]);
+  Chebyshev_Coefficients_2D(S_2nd_RR, cS_2nd_RR, N1, (*par).grid_1[iDom], N2, (*par).grid_2[iDom]);
+  Chebyshev_Coefficients_2D(S_2nd_SR, cS_2nd_SR, N1, (*par).grid_1[iDom], N2, (*par).grid_2[iDom]);
   
 
   *L2_Toy2ndSource_RR = sqrt( Chebyshev_Definite_2DIntegral_Coefficients(cS_2nd_RR, N1, N2) ) ;
-  *L2_Toy2ndSource_SR = iDom == par.Dom_ptcl?  sqrt( Chebyshev_Definite_2DIntegral_Coefficients(cS_2nd_SR, N1, N2) ) : sqrt(-1.) ;
+  *L2_Toy2ndSource_SR = iDom == (*par).Dom_ptcl?  sqrt( Chebyshev_Definite_2DIntegral_Coefficients(cS_2nd_SR, N1, N2) ) : sqrt(-1.) ;
 
 
 
@@ -99,16 +99,16 @@ void get_ToyScndOrdSource_L2Norm(parameters par, int iDom, derivs_2D Sol, double
   return;
 }
 //----------------------------------------------------------------------------------------
-void Get_SelfForce_Ft_m(parameters par, double *X, double complex *Ft_m_bulk, double complex *Ft_m_equator){
+void Get_SelfForce_Ft_m(parameters *par, double *X, double complex *Ft_m_bulk, double complex *Ft_m_equator){
   //NOTE: EXPRESSION FOR A SINGLE m>0
   //NOTE: OUTPUT WILL TAKE INTO ACCOUNT THE CONTRIBUTIONS FROM m AND -m
-  int idom_part = par.Dom_ptcl, N1, N2,  j1, j2;
-  double **Re_Sol, **Re_c, **Im_Sol, **Im_c, q =par.q, lambda=par.lambda_over_M;
-  double complex phi_hyp_bulk, phi_hyp_equator, phi_bulk,  s=par.s;
+  int idom_part = (*par).Dom_ptcl, N1, N2,  j1, j2;
+  double **Re_Sol, **Re_c, **Im_Sol, **Im_c, q =(*par).q, lambda=(*par).lambda_over_M;
+  double complex phi_hyp_bulk, phi_hyp_equator, phi_bulk,  s=(*par).s;
 
 
-  N1=par.N1[idom_part];
-  N2=par.N2[idom_part];
+  N1=(*par).N1[idom_part];
+  N2=(*par).N2[idom_part];
   
   Re_Sol=dmatrix(0, N1, 0, N2); 
   Re_c=dmatrix(0,N1, 0, N2);
@@ -129,14 +129,14 @@ void Get_SelfForce_Ft_m(parameters par, double *X, double complex *Ft_m_bulk, do
     }
   }
 
-  Chebyshev_Coefficients_2D(Re_Sol, Re_c, N1, par.grid_1[idom_part], N2, par.grid_2[idom_part]);
-  Chebyshev_Coefficients_2D(Im_Sol, Im_c, N1, par.grid_1[idom_part], N2, par.grid_2[idom_part]);
+  Chebyshev_Coefficients_2D(Re_Sol, Re_c, N1, (*par).grid_1[idom_part], N2, (*par).grid_2[idom_part]);
+  Chebyshev_Coefficients_2D(Im_Sol, Im_c, N1, (*par).grid_1[idom_part], N2, (*par).grid_2[idom_part]);
   
   phi_hyp_bulk = Clenshaw_Chebyshev_2D(Re_c, N1, N2, 0., -1.) + I*Clenshaw_Chebyshev_2D(Im_c, N1, N2, 0., -1.);
   phi_hyp_equator = Clenshaw_Chebyshev_2D(Re_c, N1, N2, 1., -1.) + I*Clenshaw_Chebyshev_2D(Im_c, N1, N2, 1., -1.);
 
-  phi_bulk = Get_phi_From_v(par, par.sigma0, 0., phi_hyp_bulk);
-  phi_hyp_equator = Get_phi_From_v(par, par.sigma0, 0., phi_hyp_equator);
+  phi_bulk = Get_phi_From_v(par, (*par).sigma0, 0., phi_hyp_bulk);
+  phi_hyp_equator = Get_phi_From_v(par, (*par).sigma0, 0., phi_hyp_equator);
 
   *Ft_m_bulk = q/lambda * s * phi_bulk ;
   *Ft_m_equator = q/lambda * s * phi_hyp_equator;
@@ -148,27 +148,27 @@ void Get_SelfForce_Ft_m(parameters par, double *X, double complex *Ft_m_bulk, do
 
 }
 //----------------------------------------------------------------------------------------
-void Get_SelfForce_Fr_m(parameters par, double *X, double complex *Fr_m_bulk, double complex *Fr_m_equator){
+void Get_SelfForce_Fr_m(parameters *par, double *X, double complex *Fr_m_bulk, double complex *Fr_m_equator){
   //NOTE: EXPRESSION FOR A SINGLE m>0
   //NOTE: OUTPUT WILL TAKE INTO ACCOUNT THE CONTRIBUTIONS FROM m AND -m
-  int idom_part = par.Dom_ptcl, N1, N2,  j1, j2;
+  int idom_part = (*par).Dom_ptcl, N1, N2,  j1, j2;
   double **Re_Sol, **Re_c, **Im_Sol, **Im_c, 
          **Re_Sol_sigma, **Re_c_sigma, **Im_Sol_sigma, **Im_c_sigma, H, dH_dsigma,
-         q =par.q, sigma0 =par.sigma0, sigma0_2 = sqr(sigma0), rh = par.rh_over_M;
-  double complex s=par.s, Z, dlnZ, phi_hyp_bulk, phi_hyp_equator, phi_hyp_sigma_bulk, phi_hyp_sigma_equator;  
+         q =(*par).q, sigma0 =(*par).sigma0, sigma0_2 = sqr(sigma0), rh = (*par).rh_over_M;
+  double complex s=(*par).s, Z, dlnZ, phi_hyp_bulk, phi_hyp_equator, phi_hyp_sigma_bulk, phi_hyp_sigma_equator;  
   func_Z(par, sigma0, 0.,  &Z, &dlnZ);
   func_Height(par, sigma0, &H, &dH_dsigma);
   
   derivs_2D W;
-	allocate_derivs_2D(&W, par.ntotal);
+	allocate_derivs_2D(&W, (*par).ntotal);
   copy_X_to_W(par, X, W);	
 	Get_Derivatives(par, W);
 
   complex_derivs_2D Sol_x1x2;
   complex_sigma_derivs Sol_sigma_y;
 
-  N1=par.N1[idom_part];
-  N2=par.N2[idom_part];
+  N1=(*par).N1[idom_part];
+  N2=(*par).N2[idom_part];
   
   Re_Sol=dmatrix(0, N1, 0, N2);  Re_c=dmatrix(0,N1, 0, N2);
   Re_Sol_sigma=dmatrix(0, N1, 0, N2);  Re_c_sigma=dmatrix(0,N1, 0, N2);
@@ -198,11 +198,11 @@ void Get_SelfForce_Fr_m(parameters par, double *X, double complex *Fr_m_bulk, do
     }
   }
 
-  Chebyshev_Coefficients_2D(Re_Sol, Re_c, N1, par.grid_1[idom_part], N2, par.grid_2[idom_part]);
-  Chebyshev_Coefficients_2D(Im_Sol, Im_c, N1, par.grid_1[idom_part], N2, par.grid_2[idom_part]);
+  Chebyshev_Coefficients_2D(Re_Sol, Re_c, N1, (*par).grid_1[idom_part], N2, (*par).grid_2[idom_part]);
+  Chebyshev_Coefficients_2D(Im_Sol, Im_c, N1, (*par).grid_1[idom_part], N2, (*par).grid_2[idom_part]);
 
-  Chebyshev_Coefficients_2D(Re_Sol_sigma, Re_c_sigma, N1, par.grid_1[idom_part], N2, par.grid_2[idom_part]);
-  Chebyshev_Coefficients_2D(Im_Sol_sigma, Im_c_sigma, N1, par.grid_1[idom_part], N2, par.grid_2[idom_part]);
+  Chebyshev_Coefficients_2D(Re_Sol_sigma, Re_c_sigma, N1, (*par).grid_1[idom_part], N2, (*par).grid_2[idom_part]);
+  Chebyshev_Coefficients_2D(Im_Sol_sigma, Im_c_sigma, N1, (*par).grid_1[idom_part], N2, (*par).grid_2[idom_part]);
 
   phi_hyp_bulk = Clenshaw_Chebyshev_2D(Re_c, N1, N2, 0., -1.) + I*Clenshaw_Chebyshev_2D(Im_c, N1, N2, 0., -1.);
   phi_hyp_equator = Clenshaw_Chebyshev_2D(Re_c, N1, N2, 1., -1.) + I*Clenshaw_Chebyshev_2D(Im_c, N1, N2, 1., -1.);
@@ -217,7 +217,7 @@ void Get_SelfForce_Fr_m(parameters par, double *X, double complex *Fr_m_bulk, do
   free_dmatrix(Re_Sol_sigma,0, N1, 0, N2); free_dmatrix(Re_c_sigma, 0,N1, 0, N2);
   free_dmatrix(Im_Sol,0, N1, 0, N2); free_dmatrix(Im_c, 0,N1, 0, N2);
   free_dmatrix(Im_Sol_sigma,0, N1, 0, N2); free_dmatrix(Im_c_sigma, 0,N1, 0, N2);
-  free_derivs_2D(&W, par.ntotal);
+  free_derivs_2D(&W, (*par).ntotal);
 
   return;
 

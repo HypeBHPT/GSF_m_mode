@@ -33,9 +33,9 @@ void set_parameters(parameters *par, int N, int nbar, int m, double r0){
 	(*par).rho_1 = 0. ; //Hyperboloidal Radial Gauge
 
 	double sigma0, dsigma_dr_0, sigma_minus, dsigma_dr_minus, sigma_plus, dsigma_dr_plus;
-	func_sigma_of_r(*par, (*par).r0_over_M, &sigma0, &dsigma_dr_0);
-	func_sigma_of_r(*par, (*par).r_plus_over_M, &sigma_minus, &dsigma_dr_minus);
-	func_sigma_of_r(*par, (*par).r_minus_over_M, &sigma_plus, &dsigma_dr_plus);
+	func_sigma_of_r(par, (*par).r0_over_M, &sigma0, &dsigma_dr_0);
+	func_sigma_of_r(par, (*par).r_plus_over_M, &sigma_minus, &dsigma_dr_minus);
+	func_sigma_of_r(par, (*par).r_minus_over_M, &sigma_plus, &dsigma_dr_plus);
 	(*par).sigma0 = sigma0;
 	(*par).sigma_minus = sigma_minus;
 	(*par).sigma_plus =  sigma_plus;
@@ -160,7 +160,7 @@ void set_parameters(parameters *par, int N, int nbar, int m, double r0){
 	Construct_grid(par);
 
 	set_Interfaces(par);
-	Check_Interfaces(*par);
+	Check_Interfaces(par);
 
 	(*par).n_2D = nFields*(*par).n1n2[nDom];
 	(*par).ntotal = nFields*(*par).n1n2[nDom] + nPar;
@@ -217,23 +217,23 @@ void set_Interfaces(parameters *par){
 	return;
 }
 //-------------------------------------------------------------------------------
-void Check_Interfaces(parameters par){
+void Check_Interfaces(parameters *par){
 	// Interfaces must be symmetric and the tangential grids must coincide on both sides
 	int iDom, iEdge, jDom, jEdge, n_tang_i, n_tang_j;
 
 	for(iDom=0; iDom<nDom; iDom++){
 		for(iEdge=0; iEdge<nEdges; iEdge++){
-			jDom  = par.Interface_Dom[iDom][iEdge];
-			jEdge = par.Interface_Edge[iDom][iEdge];
+			jDom  = (*par).Interface_Dom[iDom][iEdge];
+			jEdge = (*par).Interface_Edge[iDom][iEdge];
 			if(jDom<0) continue;
 
-			if(jDom>=nDom || jEdge<0 || jEdge>=nEdges || par.Interface_Dom[jDom][jEdge]!=iDom || par.Interface_Edge[jDom][jEdge]!=iEdge){
+			if(jDom>=nDom || jEdge<0 || jEdge>=nEdges || (*par).Interface_Dom[jDom][jEdge]!=iDom || (*par).Interface_Edge[jDom][jEdge]!=iEdge){
 				fprintf(stderr, "Error in Check_Interfaces: interface (iDom=%d, iEdge=%d) <-> (jDom=%d, jEdge=%d) is not symmetric\n", iDom, iEdge, jDom, jEdge);
 				exit(-1);
 			}
 
-			n_tang_i = (iEdge==EDGE_1_LHS || iEdge==EDGE_1_RHS) ? par.n2[iDom] : par.n1[iDom];
-			n_tang_j = (jEdge==EDGE_1_LHS || jEdge==EDGE_1_RHS) ? par.n2[jDom] : par.n1[jDom];
+			n_tang_i = (iEdge==EDGE_1_LHS || iEdge==EDGE_1_RHS) ? (*par).n2[iDom] : (*par).n1[iDom];
+			n_tang_j = (jEdge==EDGE_1_LHS || jEdge==EDGE_1_RHS) ? (*par).n2[jDom] : (*par).n1[jDom];
 			if(n_tang_i != n_tang_j){
 				fprintf(stderr, "Error in Check_Interfaces: tangential resolutions differ at interface (iDom=%d, iEdge=%d) <-> (jDom=%d, jEdge=%d): %d vs %d\n", iDom, iEdge, jDom, jEdge, n_tang_i, n_tang_j);
 				exit(-1);

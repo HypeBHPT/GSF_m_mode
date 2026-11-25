@@ -120,9 +120,9 @@ double get_chi_from_x(double x_boundary, double kappa, double x){
   return chi;
 }
 //----------------------------------------------------------------
-void get_sigma(parameters par, int iDom, double chi_1, double chi_2, func_derivs_2D *sigma){
-	double x1, x1_B = par.AnMR_x_boundary_1[iDom], kappa1 = par.AnMR_kappa_1[iDom],
-  			 x2, x2_B = par.AnMR_x_boundary_2[iDom], kappa2 = par.AnMR_kappa_2[iDom];
+void get_sigma(parameters *par, int iDom, double chi_1, double chi_2, func_derivs_2D *sigma){
+	double x1, x1_B = (*par).AnMR_x_boundary_1[iDom], kappa1 = (*par).AnMR_kappa_1[iDom],
+  			 x2, x2_B = (*par).AnMR_x_boundary_2[iDom], kappa2 = (*par).AnMR_kappa_2[iDom];
 
   if(kappa1!=0 || kappa2!=0){
   	fprintf(stderr, "WARNING in get_sigma: AnMR not yet double-checked (iDom = %d, kappa1=%lf, kappa2=%lf)\n", iDom, kappa1, kappa2);
@@ -131,21 +131,21 @@ void get_sigma(parameters par, int iDom, double chi_1, double chi_2, func_derivs
   x1 = get_x_from_chi(x1_B, kappa1, chi_1);
   x2 = get_x_from_chi(x2_B, kappa2, chi_2);
 
-  double eta = par.eta, eta_2 = sqr(eta), 
-         sqrt_f0 = sqrt(par.f0), f0 = par.f0,
-         sig0 = par.sigma0, sig0_2 = sqr(sig0), sig0_3 = sig0_2*sig0,
+  double eta = (*par).eta, eta_2 = sqr(eta), 
+         sqrt_f0 = sqrt((*par).f0), f0 = (*par).f0,
+         sig0 = (*par).sigma0, sig0_2 = sqr(sig0), sig0_3 = sig0_2*sig0,
          rho, rho_2, drho_dx2, d2rho_dx2x2;
 
   switch(iDom){
 	case 0: //Dom Scri
-		if(iDom!=par.Dom_scri){
-			fprintf(stderr, "Error in get_sigma: idom = %d dom_scri=%d\n", iDom, par.Dom_scri);
+		if(iDom!=(*par).Dom_scri){
+			fprintf(stderr, "Error in get_sigma: idom = %d dom_scri=%d\n", iDom, (*par).Dom_scri);
 			exit(-1);
 		}
   		//Map sigma(x1,x2)
-		(*sigma).d0 = 0.5*(1. + x1)*par.sigma_minus;
+		(*sigma).d0 = 0.5*(1. + x1)*(*par).sigma_minus;
 		//derivative x1
-		(*sigma).d1 = 0.5*par.sigma_minus; 
+		(*sigma).d1 = 0.5*(*par).sigma_minus; 
 		//derivative x1 x1
 		(*sigma).d11 = 0.;
 		//derivative x1 x2 
@@ -157,8 +157,8 @@ void get_sigma(parameters par, int iDom, double chi_1, double chi_2, func_derivs
   	break;
   
   	case 1: //Near-Particle Vacuum 
-		if(iDom!=par.Dom_bulk){
-			fprintf(stderr, "Error in get_sigma: idom = %d dom_bulk=%d\n", iDom, par.Dom_bulk);
+		if(iDom!=(*par).Dom_bulk){
+			fprintf(stderr, "Error in get_sigma: idom = %d dom_bulk=%d\n", iDom, (*par).Dom_bulk);
 			exit(-1);
 		}
 		//Map sigma(x1,x2)
@@ -176,8 +176,8 @@ void get_sigma(parameters par, int iDom, double chi_1, double chi_2, func_derivs
   	break;
 
   	case 2:	//Near-Particle Excision
-		if(iDom!=par.Dom_ptcl){
-			fprintf(stderr, "Error in get_sigma: idom = %d dom_particle=%d\n", iDom, par.Dom_ptcl);
+		if(iDom!=(*par).Dom_ptcl){
+			fprintf(stderr, "Error in get_sigma: idom = %d dom_particle=%d\n", iDom, (*par).Dom_ptcl);
 			exit(-1);
 		} 
 		rho = (1.+x2)/2.; 
@@ -202,14 +202,14 @@ void get_sigma(parameters par, int iDom, double chi_1, double chi_2, func_derivs
 	break;
 
 	case 3: //Dom Horizon
-		if(iDom!=par.Dom_hrzn){
-			fprintf(stderr, "Error in get_sigma: idom = %d dom_horizon=%d\n", iDom, par.Dom_hrzn);
+		if(iDom!=(*par).Dom_hrzn){
+			fprintf(stderr, "Error in get_sigma: idom = %d dom_horizon=%d\n", iDom, (*par).Dom_hrzn);
 			exit(-1);
 		}
 		//Map sigma(x1,x2)
-		(*sigma).d0 = 0.5*(1. - x1)*par.sigma_plus + 0.5*(1. + x1);
+		(*sigma).d0 = 0.5*(1. - x1)*(*par).sigma_plus + 0.5*(1. + x1);
 		//derivative x1
-		(*sigma).d1 = -0.5*par.sigma_plus + 0.5;
+		(*sigma).d1 = -0.5*(*par).sigma_plus + 0.5;
 		//derivative x1 x1
 		(*sigma).d11 = 0.;
 		//derivative x1 x2 
@@ -229,10 +229,10 @@ void get_sigma(parameters par, int iDom, double chi_1, double chi_2, func_derivs
 	return;
 }
 //----------------------------------------------------------------
-void get_y(parameters par, int iDom, double chi_1, double chi_2, func_derivs_2D *y){
+void get_y(parameters *par, int iDom, double chi_1, double chi_2, func_derivs_2D *y){
 	
-	double x1, x1_B = par.AnMR_x_boundary_1[iDom], kappa1 = par.AnMR_kappa_1[iDom],
-  			 x2, x2_B = par.AnMR_x_boundary_2[iDom], kappa2 = par.AnMR_kappa_2[iDom];
+	double x1, x1_B = (*par).AnMR_x_boundary_1[iDom], kappa1 = (*par).AnMR_kappa_1[iDom],
+  			 x2, x2_B = (*par).AnMR_x_boundary_2[iDom], kappa2 = (*par).AnMR_kappa_2[iDom];
 
   if(kappa1!=0 || kappa2!=0){
   	fprintf(stderr, "Warning in get_y: AnMR not yet checked (iDom = %d, kappa1=%lf, kappa2=%lf)\n", iDom, kappa1, kappa2);
@@ -241,14 +241,14 @@ void get_y(parameters par, int iDom, double chi_1, double chi_2, func_derivs_2D 
   x1 = get_x_from_chi(x1_B, kappa1, chi_1);
   x2 = get_x_from_chi(x2_B, kappa2, chi_2);
 
-  double eta = par.eta, eta_2 = sqr(eta), x1_2 = sqr(x1),
-         sig0 = par.sigma0, sig0_2 = sqr(sig0),
+  double eta = (*par).eta, eta_2 = sqr(eta), x1_2 = sqr(x1),
+         sig0 = (*par).sigma0, sig0_2 = sqr(sig0),
          rho, drho_dx2, d2rho_dx2x2, rho_2, drho_2_dx2, d2rho_2_dx2x2;
 
    switch(iDom){
 	case 0: //Dom Scri
-		if(iDom!=par.Dom_scri){
-			fprintf(stderr, "Error in get_y: idom = %d dom_scri=%d\n", iDom, par.Dom_scri);
+		if(iDom!=(*par).Dom_scri){
+			fprintf(stderr, "Error in get_y: idom = %d dom_scri=%d\n", iDom, (*par).Dom_scri);
 			exit(-1);
 		}
    		//Map y(x1,x2)
@@ -266,8 +266,8 @@ void get_y(parameters par, int iDom, double chi_1, double chi_2, func_derivs_2D 
 	break;
 	  
 	case 1://Near-Particle Vacuum
-		if(iDom!=par.Dom_bulk){
-			fprintf(stderr, "Error in get_y: idom = %d dom_bulk=%d\n", iDom, par.Dom_bulk);
+		if(iDom!=(*par).Dom_bulk){
+			fprintf(stderr, "Error in get_y: idom = %d dom_bulk=%d\n", iDom, (*par).Dom_bulk);
 			exit(-1);
 		}
 		//Map y(x1,x2)
@@ -285,15 +285,15 @@ void get_y(parameters par, int iDom, double chi_1, double chi_2, func_derivs_2D 
 	break;
 
 	case 2: //Near-Particle Excision
-		if(iDom!=par.Dom_ptcl){
-			fprintf(stderr, "Error in get_y: idom = %d dom_particle=%d\n", iDom, par.Dom_ptcl);
+		if(iDom!=(*par).Dom_ptcl){
+			fprintf(stderr, "Error in get_y: idom = %d dom_particle=%d\n", iDom, (*par).Dom_ptcl);
 			exit(-1);
 		}
 		rho = (1+x2)/2.;
 		drho_dx2 = 1./2;
 		d2rho_dx2x2 = 0.;
 
-		switch(par.CoordMap_FLAG){
+		switch((*par).CoordMap_FLAG){
 			case 1:
 				//Map y(x1,x2)
 				(*y).d0 = eta_2 * sig0_2 * rho*(1 - x1_2);
@@ -329,14 +329,14 @@ void get_y(parameters par, int iDom, double chi_1, double chi_2, func_derivs_2D 
 			break;
 
 				default:
-				fprintf(stderr,"Error in get_y: CoordMap_FLAG = %d does not exist", par.CoordMap_FLAG);
+				fprintf(stderr,"Error in get_y: CoordMap_FLAG = %d does not exist", (*par).CoordMap_FLAG);
 				exit(-1);
 		}
 	break;
 
 	case 3: //Dom Horizon
-		if(iDom!=par.Dom_hrzn){
-			fprintf(stderr, "Error in get_y: idom = %d dom_horizon=%d\n", iDom, par.Dom_hrzn);
+		if(iDom!=(*par).Dom_hrzn){
+			fprintf(stderr, "Error in get_y: idom = %d dom_horizon=%d\n", iDom, (*par).Dom_hrzn);
 			exit(-1);
 		}
 		//Map y(x1,x2)
@@ -362,7 +362,7 @@ void get_y(parameters par, int iDom, double chi_1, double chi_2, func_derivs_2D 
 	return;
 }
 //----------------------------------------------------
-void MapFirstDerivative_Dom_a_to_Dom_b(parameters par, 
+void MapFirstDerivative_Dom_a_to_Dom_b(parameters *par, 
 	int iDom_a, double chi_a_1, double chi_a_2, complex_derivs_2D W_a, 
 	int iDom_b, double chi_b_1, double chi_b_2, complex_derivs_2D *W_b){
 	
@@ -386,27 +386,27 @@ void MapFirstDerivative_Dom_a_to_Dom_b(parameters par,
 
 }
 //---------------------------------------------------------------
-void get_chi1_chi2_From_sigma_y(parameters par, int iDom, func_derivs_2D sigma, func_derivs_2D y, double *chi_1, double *chi_2){
-  double x1, x1_B = par.AnMR_x_boundary_1[iDom], kappa1 = par.AnMR_kappa_1[iDom],
-         x2, x2_B = par.AnMR_x_boundary_2[iDom], kappa2 = par.AnMR_kappa_2[iDom];
+void get_chi1_chi2_From_sigma_y(parameters *par, int iDom, func_derivs_2D sigma, func_derivs_2D y, double *chi_1, double *chi_2){
+  double x1, x1_B = (*par).AnMR_x_boundary_1[iDom], kappa1 = (*par).AnMR_kappa_1[iDom],
+         x2, x2_B = (*par).AnMR_x_boundary_2[iDom], kappa2 = (*par).AnMR_kappa_2[iDom];
          
-  double sigma0 = par.sigma0, rho, dsigma = sigma.d0-sigma0,
-         eta = par.eta, eta_2 = sqr(eta), sigma0_2 = sqr(sigma0), yB,
-         sqrt_f0 = sqrt(par.f0), f0 = par.f0;
+  double sigma0 = (*par).sigma0, rho, dsigma = sigma.d0-sigma0,
+         eta = (*par).eta, eta_2 = sqr(eta), sigma0_2 = sqr(sigma0), yB,
+         sqrt_f0 = sqrt((*par).f0), f0 = (*par).f0;
 
     switch(iDom){
 		case 0: //Dom Scri
-			if(iDom!=par.Dom_scri){
-				fprintf(stderr, "Error in get_chi1_chi2_From_sigma_y: idom = %d dom_scri=%d\n", iDom, par.Dom_scri);
+			if(iDom!=(*par).Dom_scri){
+				fprintf(stderr, "Error in get_chi1_chi2_From_sigma_y: idom = %d dom_scri=%d\n", iDom, (*par).Dom_scri);
 				exit(-1);
 			}
-    		x1 = 2*sigma.d0/par.sigma_minus - 1.;
+    		x1 = 2*sigma.d0/(*par).sigma_minus - 1.;
     		x2 = 2*y.d0 - 1.;
     	break;
 	  
 	  case 1:
-	 	 if(iDom!=par.Dom_bulk){
-			fprintf(stderr, "Error in get_chi1_chi2_From_sigma_y: idom = %d dom_bulk=%d\n", iDom, par.Dom_bulk);
+	 	 if(iDom!=(*par).Dom_bulk){
+			fprintf(stderr, "Error in get_chi1_chi2_From_sigma_y: idom = %d dom_bulk=%d\n", iDom, (*par).Dom_bulk);
 			exit(-1);
 		 }
   		x1 = (1./sigma0 - 1./sigma.d0)/(eta*sqrt_f0);
@@ -416,12 +416,12 @@ void get_chi1_chi2_From_sigma_y(parameters par, int iDom, func_derivs_2D sigma, 
   	break;
 
   	case 2:
-		if(iDom!=par.Dom_ptcl){
-			fprintf(stderr, "Error in get_chi1_chi2_From_sigma_y: idom = %d dom_particle=%d\n", iDom, par.Dom_ptcl);
+		if(iDom!=(*par).Dom_ptcl){
+			fprintf(stderr, "Error in get_chi1_chi2_From_sigma_y: idom = %d dom_particle=%d\n", iDom, (*par).Dom_ptcl);
 			exit(-1);
 		}
 		
-		switch(par.CoordMap_FLAG){
+		switch((*par).CoordMap_FLAG){
 			case 1:
 				rho = (sqrt_f0*y.d0*sigma.d0 + sqrt( f0*sqr(y.d0*sigma.d0) + sqr(2 *eta*(sigma.d0-sigma0)*sigma0)    ))/(2*sqrt_f0*eta_2*sigma0_2*sigma.d0);
 			break;
@@ -431,7 +431,7 @@ void get_chi1_chi2_From_sigma_y(parameters par, int iDom, func_derivs_2D sigma, 
 			break;
 
 			default:
-				fprintf(stderr,"Error in get_y: CoordMap_FLAG = %d does not exist\n", par.CoordMap_FLAG);
+				fprintf(stderr,"Error in get_y: CoordMap_FLAG = %d does not exist\n", (*par).CoordMap_FLAG);
 				exit(-1);
 		}
   	
@@ -446,11 +446,11 @@ void get_chi1_chi2_From_sigma_y(parameters par, int iDom, func_derivs_2D sigma, 
   	break;
 
 	case 3: //Dom Horizon
-		if(iDom!=par.Dom_hrzn){
-			fprintf(stderr, "Error in get_chi1_chi2_From_sigma_y: idom = %d dom_horizon=%d\n", iDom, par.Dom_hrzn);
+		if(iDom!=(*par).Dom_hrzn){
+			fprintf(stderr, "Error in get_chi1_chi2_From_sigma_y: idom = %d dom_horizon=%d\n", iDom, (*par).Dom_hrzn);
 			exit(-1);
 	}
-  		x1 = (2*sigma.d0 - (1.+par.sigma_plus))/(1. - par.sigma_plus);
+  		x1 = (2*sigma.d0 - (1.+(*par).sigma_plus))/(1. - (*par).sigma_plus);
     	x2 = 2*y.d0 - 1; 
   	break;
 
@@ -465,10 +465,10 @@ void get_chi1_chi2_From_sigma_y(parameters par, int iDom, func_derivs_2D sigma, 
   return;
 }
 //---------------------------------------------------------------------
-double get_Jacobian(parameters par, int iDom, int j1, int j2){
-	int N1=par.N1[iDom], N2=par.N2[iDom];
+double get_Jacobian(parameters *par, int iDom, int j1, int j2){
+	int N1=(*par).N1[iDom], N2=(*par).N2[iDom];
 
-	double chi_1 = get_grid(par.grid_1[iDom], j1, N1), chi_2 = get_grid(par.grid_2[iDom], j2, N2); 
+	double chi_1 = get_grid((*par).grid_1[iDom], j1, N1), chi_2 = get_grid((*par).grid_2[iDom], j2, N2); 
 	
 	func_derivs_2D sigma, y;
 	
@@ -480,17 +480,17 @@ double get_Jacobian(parameters par, int iDom, int j1, int j2){
 	return det;
 }
 //---------------------------------------------------------------------
-void get_PhysDerv_from_SpecDerv_complex(parameters par, int iDom, int j1, int j2, complex_derivs_2D W, complex_sigma_derivs *U){
+void get_PhysDerv_from_SpecDerv_complex(parameters *par, int iDom, int j1, int j2, complex_derivs_2D W, complex_sigma_derivs *U){
   
-  int N1=par.N1[iDom], N2=par.N2[iDom];
-  double x_B_1 = par.AnMR_x_boundary_1[iDom], kappa_1 = par.AnMR_kappa_1[iDom], chi_1,
-  		   x_B_2 = par.AnMR_x_boundary_2[iDom], kappa_2 = par.AnMR_kappa_2[iDom], chi_2,
+  int N1=(*par).N1[iDom], N2=(*par).N2[iDom];
+  double x_B_1 = (*par).AnMR_x_boundary_1[iDom], kappa_1 = (*par).AnMR_kappa_1[iDom], chi_1,
+  		   x_B_2 = (*par).AnMR_x_boundary_2[iDom], kappa_2 = (*par).AnMR_kappa_2[iDom], chi_2,
   		   det, det_2;
   func_derivs_2D sigma, y;
 
 
-  chi_1 = get_grid(par.grid_1[iDom], j1, N1);
-  chi_2 = get_grid(par.grid_2[iDom], j2, N2); 
+  chi_1 = get_grid((*par).grid_1[iDom], j1, N1);
+  chi_2 = get_grid((*par).grid_2[iDom], j2, N2); 
 
   get_sigma(par, iDom, chi_1, chi_2, &sigma);  
   get_y(par, iDom, chi_1, chi_2, &y);

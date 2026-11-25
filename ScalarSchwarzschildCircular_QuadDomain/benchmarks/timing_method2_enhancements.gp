@@ -2,7 +2,7 @@
 # usage: gnuplot timing_method2_enhancements.gp   (reads timing_method2_enhancements.dat, made by extract_method2_enhancements.py)
 # columns: 1 N, then (total, pc) per version: version i -> total in column 2i, FD preconditioner in column 2i+1
 # versions (add a label and a colour when a new version is appended to the .dat file):
-array label[3] = ["Chebyshev transforms (79f1cfe)", "differentiation matrices (ac0c8e7)", "+ background derivatives once per BiCGStab"]
+array label[4] = ["Chebyshev transforms (79f1cfe)", "differentiation matrices (ac0c8e7)", "+ background derivatives once per BiCGStab (ec7f1e0)", "+ parameters passed by pointer"]
 array color[5] = ["#eb6834", "#2a78d6", "#1baf7a", "#eda100", "#e87ba4"]
 array point[5] = [7, 5, 9, 11, 13]
 nv = |label|
@@ -23,10 +23,10 @@ do for [T in "pdf png"] {
   plot for [i=1:nv] dat u 1:(column(2*i)) w lp lc rgb color[i] lw 2 pt point[i] ps 0.9 t label[i], \
        dat u 1:(column(2*nv+1)) w l lc rgb INK lw 1.2 dt 3 t "FD preconditioner build + band LU (latest)"
   unset logscale y; set format y "%g"
-  set ylabel "speed-up relative to Chebyshev transforms"; set yrange [0.8:*]
-  set key top left
+  set ylabel "speed-up relative to Chebyshev transforms"; set yrange [0:2.6]
+  set key bottom right
   plot for [i=2:nv] dat u 1:($2/column(2*i)) w lp lc rgb color[i] lw 2 pt point[i] ps 0.9 t label[i], \
-       for [i=2:nv] dat u 1:($2/column(2*i)):(sprintf("%.2f", $2/column(2*i))) w labels offset 0,1 textcolor rgb INK font ",9" notitle, \
+       dat u 1:($2/column(2*nv)):(sprintf("%.2f", $2/column(2*nv))) w labels offset 0,1 textcolor rgb INK notitle, \
        1 w l ls 9 notitle
   unset multiplot
 }

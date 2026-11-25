@@ -40,8 +40,8 @@ int main()
 					load_EffectiveSource(&par);
 					load_Puncture_at_Boundary(&par);
 					// load_PunctureField(&par);								
-					// output_PunctureField(par);
-					// output_Puncture_at_Boundary(par);	
+					// output_PunctureField(&par);
+					// output_Puncture_at_Boundary(&par);	
 					// exit(-1);		
 				}							
 				//----------------------------------------------
@@ -49,31 +49,31 @@ int main()
 
 				//Solve individual angular mode-----------------------   
 				X  = dvector(0, par.Ntotal);
-				get_InitialGuess(par, X); //initialise solution field
+				get_InitialGuess(&par, X); //initialise solution field
 				//------------
 				
 				double  start_time_solver, final_time_solver;
 				start_time_solver = clock(); //Start measuring time	
-				int Newton_iter = solve_equations(par, X);
+				int Newton_iter = solve_equations(&par, X);
 				final_time_solver = clock(); //Stop measuring time					
 				fprintf(par.fout, "Time= %3.3e s (Newton Iteration = %d)\n\n", (final_time_solver-start_time_solver)/CLOCKS_PER_SEC, Newton_iter);
 				// -----------------------------------------------------------------------------------------------	
 
 				//OUTPUT SOLUTION-------------------------------------------------------------------------------	
-				output_Solution(par, X);
-				output_SpecCoef(par, X);	
-				output_SelfForce(par, X);
+				output_Solution(&par, X);
+				output_SpecCoef(&par, X);	
+				output_SelfForce(&par, X);
 				if(par.TEST_Func_FLAG==1){
-					output_test_function(par);
-					output_test_function_error(par, X);
+					output_test_function(&par);
+					output_test_function_error(&par, X);
 				}	
 				
-				// output_SolutionChebyshevPostProc(par, X);
-				// output_Toy2ndSource(par, X, N, N_min, N_max, delta_N, m, m_min, m_max);
-				// output_FieldParticle(par, X);
-				// output_SolutionDerivatives(par, X);
-				// output_DifferentialOperator(par, X);
-				// output_F_of_X(par, X);
+				// output_SolutionChebyshevPostProc(&par, X);
+				// output_Toy2ndSource(&par, X, N, N_min, N_max, delta_N, m, m_min, m_max);
+				// output_FieldParticle(&par, X);
+				// output_SolutionDerivatives(&par, X);
+				// output_DifferentialOperator(&par, X);
+				// output_F_of_X(&par, X);
 				
 				
 				

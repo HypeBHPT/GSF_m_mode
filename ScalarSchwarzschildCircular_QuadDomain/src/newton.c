@@ -1,8 +1,8 @@
 #include "Solve_PDE.h"
 // -------------------------------------------------------------------
-int newton(parameters par, double *X)
+int newton(parameters *par, double *X)
 {	// Newton Raphson Method, see pages 1, 2
-	int Ntotal = par.Ntotal, ntotal=Ntotal+1, iter=0, j, output_bicgstab=0, FLAG=0;
+	int Ntotal = (*par).Ntotal, ntotal=Ntotal+1, iter=0, j, output_bicgstab=0, FLAG=0;
 	double *F, *DX, norm, norm_prev;
 	
 	F     = dvector(0, Ntotal);
@@ -14,7 +14,7 @@ int newton(parameters par, double *X)
 	get_BandMatrix(par, X, &JFD);
 	time_JFD = omp_get_wtime() - time_JFD;
 	if (Newton_verb == 1){
-		fprintf(par.fout, " FD preconditioner: construction + band LU time = %3.3e s\n", time_JFD);fflush(0);
+		fprintf((*par).fout, " FD preconditioner: construction + band LU time = %3.3e s\n", time_JFD);fflush(0);
 	}
 
 	F_of_X(par, X, F);
@@ -23,8 +23,8 @@ int newton(parameters par, double *X)
 
 	norm = norm2(F, ntotal);///sqrt(ntotal);	
 	if (Newton_verb == 1){
-		fprintf(par.fout, " Newton Raphson Method: Initial Residual: \t |F| = %e \n", norm);fflush(0);
-		fprintf(par.fout, " ------------------------------------------------------------------\n");fflush(0);
+		fprintf((*par).fout, " Newton Raphson Method: Initial Residual: \t |F| = %e \n", norm);fflush(0);
+		fprintf((*par).fout, " ------------------------------------------------------------------\n");fflush(0);
 		// exit(1);	
 	}
  	
@@ -36,7 +36,7 @@ int newton(parameters par, double *X)
 		fill0_dvector(DX, 0, ntotal); 
 		
 
-		par.bicgstab_tol = bicgstab_decr*norm;
+		(*par).bicgstab_tol = bicgstab_decr*norm;
 
 		if(JFD_REBUILD == 1 && iter > 1){
 			free_bandMatrix(par, &JFD);
@@ -44,7 +44,7 @@ int newton(parameters par, double *X)
 		}
 		output_bicgstab = bicgstab(par, X, DX, F, &normres, JFD);
 		if (output_bicgstab < 0){ // -1: bicgstab_itmax reached, -10/-11: breakdown (rho/omega); DX is the best iterate so far
-			fprintf(par.fout, "\n WARNING: BiCGStab did not converge (code %d), |r| = %e > tol = %e\n", output_bicgstab, normres, par.bicgstab_tol); fflush(0);
+			fprintf((*par).fout, "\n WARNING: BiCGStab did not converge (code %d), |r| = %e > tol = %e\n", output_bicgstab, normres, (*par).bicgstab_tol); fflush(0);
 		}
 // 		printf("in newton after bicgstab\n"); exit(1);
 		
@@ -57,10 +57,10 @@ int newton(parameters par, double *X)
 		if (Newton_verb == 1){
 			
 			if (isinf(norm) || isnan(norm) || norm > 1.0e+10) {
-				fprintf(par.fout, "\n No Convergence of the Newton Raphson Method. Now exiting to system.\n\n"); fflush(0);
+				fprintf((*par).fout, "\n No Convergence of the Newton Raphson Method. Now exiting to system.\n\n"); fflush(0);
 				exit(1);
 			}		
-			fprintf(par.fout, " Newton: iter = %3d \t Number of bicgstab-steps = %3d \t |F| = %e (%3.2e), %d \n", iter, output_bicgstab, norm, Newton_tol, FLAG);
+			fprintf((*par).fout, " Newton: iter = %3d \t Number of bicgstab-steps = %3d \t |F| = %e (%3.2e), %d \n", iter, output_bicgstab, norm, Newton_tol, FLAG);
 		}	
 	}
 	Newton_Report(par, FLAG);
@@ -82,18 +82,18 @@ int Newton_Status(double norm, double norm_prev)
 	return 0;
 }
 //-----------------------------------------------------------------------------
-void Newton_Report(parameters par, int FLAG)
+void Newton_Report(parameters *par, int FLAG)
 {
 	if(FLAG == 0)
-		fprintf(par.fout, " Newton Raphson Method: Newton_itmax reached before |F| < Newton_tol or stagnation. Now move on to the next sequence element.\n");
+		fprintf((*par).fout, " Newton Raphson Method: Newton_itmax reached before |F| < Newton_tol or stagnation. Now move on to the next sequence element.\n");
 	else if(FLAG == 2 && Newton_verb == 1)
-		fprintf(par.fout, " Newton Raphson Method: stopped on stagnation (residual floor)\n");
+		fprintf((*par).fout, " Newton Raphson Method: stopped on stagnation (residual floor)\n");
 	fflush(0);
 }
 //-----------------------------------------------------------------------------
-int bicgstab(parameters par, double *X, double *DX, double *F, double *normres, JFD_Components JFD)
+int bicgstab(parameters *par, double *X, double *DX, double *F, double *normres, JFD_Components JFD)
 {	// Biconjugate Stabilized Gradient Method, see pages 1, 2, http://www.netlib.org/templates/
-	int Ntotal=par.Ntotal,ntotal=Ntotal+1, iter, n, converged = 0, nsteps = 0;
+	int Ntotal=(*par).Ntotal,ntotal=Ntotal+1, iter, n, converged = 0, nsteps = 0;
 	double alpha = 0., beta = 0., rho = 0., rho1 = 1., rhotol = 1e-50, omega = 1.0e-50, omegatol = 1e-50,
 		*p, *ph, *q, *r, *rt, *s, *sh, *t;
 
@@ -143,7 +143,7 @@ int bicgstab(parameters par, double *X, double *DX, double *F, double *normres, 
 	
 
 	*normres = norm2(r, ntotal);
-	if (*normres <= par.bicgstab_tol) converged = 1; // already converged: skip the loop, but still free the vectors below
+	if (*normres <= (*par).bicgstab_tol) converged = 1; // already converged: skip the loop, but still free the vectors below
 
 	for (iter = 0; iter < bicgstab_itmax && !converged; iter++){
 		nsteps = iter+1;
@@ -167,7 +167,7 @@ int bicgstab(parameters par, double *X, double *DX, double *F, double *normres, 
 		// early check of tolerance:
 		*normres = norm2(s, ntotal);
 	
-		if (*normres <= par.bicgstab_tol){
+		if (*normres <= (*par).bicgstab_tol){
 			for (n = 0; n < ntotal; n++)
 				DX[n] += alpha * ph[n];
 			converged = 1;
@@ -189,8 +189,8 @@ int bicgstab(parameters par, double *X, double *DX, double *F, double *normres, 
 
 		// are we done? 
 		*normres = norm2(r, ntotal);
-		if (bicgstab_verb == 1) {fprintf(par.fout, "BiCGStab: iter = %2d  norm = %6.1e\r", iter+1, *normres);fflush(0); }
-		if (*normres <= par.bicgstab_tol){ converged = 1; break; }
+		if (bicgstab_verb == 1) {fprintf((*par).fout, "BiCGStab: iter = %2d  norm = %6.1e\r", iter+1, *normres);fflush(0); }
+		if (*normres <= (*par).bicgstab_tol){ converged = 1; break; }
 		
 		if (fabs(omega) < omegatol)  break;
 	}
@@ -204,7 +204,7 @@ int bicgstab(parameters par, double *X, double *DX, double *F, double *normres, 
 		
 	/* success! returns the number of BiCGStab steps (0 if the initial residual was already below tolerance) */
 	if (converged){
-		if (bicgstab_verb == 1){fprintf(par.fout, "BiCGStab: iter = %2d  norm = %6.1e\n", nsteps, *normres);fflush(0); }
+		if (bicgstab_verb == 1){fprintf((*par).fout, "BiCGStab: iter = %2d  norm = %6.1e\n", nsteps, *normres);fflush(0); }
 		return nsteps;
 	}
 
@@ -218,9 +218,9 @@ int bicgstab(parameters par, double *X, double *DX, double *F, double *normres, 
 	// free_dmatrix(J,    0, Ntotal, 0, Ntotal);
 }
 //--------------------------------------------------------------------------------------------------------------------
-void get_BandMatrix(parameters par, double *X, JFD_Components *JFD){
+void get_BandMatrix(parameters *par, double *X, JFD_Components *JFD){
 
-    int n=par.ntotal - nPar, N = n-1, NPar = nPar-1, i, m1_natural, m2_natural, m1_alloc, maxcol;
+    int n=(*par).ntotal - nPar, N = n-1, NPar = nPar-1, i, m1_natural, m2_natural, m1_alloc, maxcol;
 
     (*JFD).maxcol = maxcol = 2*nFields*STENCILSIZE; // interface rows couple to the stencils of two domains
     
@@ -248,7 +248,7 @@ void get_BandMatrix(parameters par, double *X, JFD_Components *JFD){
     Get_Bandwidth(par, *JFD, (*JFD).n_of_Index, &(*JFD).m1, &(*JFD).m2);
 
     if (Newton_verb == 1){
-      fprintf(par.fout, " FD preconditioner: n = %d, bandwidth (m1, m2): natural ordering = (%d, %d), RCM ordering = (%d, %d)\n",
+      fprintf((*par).fout, " FD preconditioner: n = %d, bandwidth (m1, m2): natural ordering = (%d, %d), RCM ordering = (%d, %d)\n",
               n, m1_natural, m2_natural, (*JFD).m1, (*JFD).m2);fflush(0);
     }
 
@@ -267,9 +267,9 @@ void get_BandMatrix(parameters par, double *X, JFD_Components *JFD){
    return;
 }
 //----------------------------------------------------------
-void free_bandMatrix(parameters par,JFD_Components *JFD){
+void free_bandMatrix(parameters *par,JFD_Components *JFD){
 
-  int n=par.ntotal - nPar, N = n-1, NPar = nPar-1,       
+  int n=(*par).ntotal - nPar, N = n-1, NPar = nPar-1,       
       maxcol = (*JFD).maxcol, m1_alloc = maximum2((*JFD).m1, 1);
 
   free_dmatrix((*JFD).J_UL, 0, N, 0, maxcol-1);
@@ -297,23 +297,23 @@ void free_bandMatrix(parameters par,JFD_Components *JFD){
   return;
 }
 // -------------------------------------------------------------------------------
-void Get_Interface_gridpoints(parameters par, int iDom, int iEdge, int ai0_box, int ai1_box, int aj0_box, int aj1_box, 
+void Get_Interface_gridpoints(parameters *par, int iDom, int iEdge, int ai0_box, int ai1_box, int aj0_box, int aj1_box, 
                               int *mdom, int *adom, int *ai0, int *ai1, int *aj0, int *aj1)
 {	// If the box [ai0_box, ai1_box] x [aj0_box, aj1_box] of domain iDom touches the edge iEdge, and this edge is 
 	// glued to a neighbouring domain (see set_Interfaces), then the interface conditions of the neighbouring domain 
 	// read the field at the box points on that edge. The corresponding interface points of the neighbouring domain 
 	// are appended to the list (adom, ai0, ai1, aj0, aj1).
-	int jDom  = par.Interface_Dom[iDom][iEdge],
-	    jEdge = par.Interface_Edge[iDom][iEdge],
+	int jDom  = (*par).Interface_Dom[iDom][iEdge],
+	    jEdge = (*par).Interface_Edge[iDom][iEdge],
 	    t0, t1; // tangential index range on the edge
 
 	if(jDom < 0) return;
 
 	switch(iEdge){
 		case EDGE_1_LHS: if(ai0_box != 0)              return;  t0 = aj0_box; t1 = aj1_box; break;
-		case EDGE_1_RHS: if(ai1_box != par.N1[iDom])   return;  t0 = aj0_box; t1 = aj1_box; break;
+		case EDGE_1_RHS: if(ai1_box != (*par).N1[iDom])   return;  t0 = aj0_box; t1 = aj1_box; break;
 		case EDGE_2_LHS: if(aj0_box != 0)              return;  t0 = ai0_box; t1 = ai1_box; break;
-		case EDGE_2_RHS: if(aj1_box != par.N2[iDom])   return;  t0 = ai0_box; t1 = ai1_box; break;
+		case EDGE_2_RHS: if(aj1_box != (*par).N2[iDom])   return;  t0 = ai0_box; t1 = ai1_box; break;
 		default:
 			fprintf(stderr, "Error in Get_Interface_gridpoints: iEdge = %d does not exist\n", iEdge);
 			exit(-1);
@@ -322,9 +322,9 @@ void Get_Interface_gridpoints(parameters par, int iDom, int iEdge, int ai0_box, 
 	adom[*mdom] = jDom;
 	switch(jEdge){
 		case EDGE_1_LHS: ai0[*mdom] = ai1[*mdom] = 0;            aj0[*mdom] = t0; aj1[*mdom] = t1; break;
-		case EDGE_1_RHS: ai0[*mdom] = ai1[*mdom] = par.N1[jDom]; aj0[*mdom] = t0; aj1[*mdom] = t1; break;
+		case EDGE_1_RHS: ai0[*mdom] = ai1[*mdom] = (*par).N1[jDom]; aj0[*mdom] = t0; aj1[*mdom] = t1; break;
 		case EDGE_2_LHS: aj0[*mdom] = aj1[*mdom] = 0;            ai0[*mdom] = t0; ai1[*mdom] = t1; break;
-		case EDGE_2_RHS: aj0[*mdom] = aj1[*mdom] = par.N2[jDom]; ai0[*mdom] = t0; ai1[*mdom] = t1; break;
+		case EDGE_2_RHS: aj0[*mdom] = aj1[*mdom] = (*par).N2[jDom]; ai0[*mdom] = t0; ai1[*mdom] = t1; break;
 		default:
 			fprintf(stderr, "Error in Get_Interface_gridpoints: jEdge = %d does not exist\n", jEdge);
 			exit(-1);
@@ -332,7 +332,7 @@ void Get_Interface_gridpoints(parameters par, int iDom, int iEdge, int ai0_box, 
 	*mdom += 1;
 }
 // -------------------------------------------------------------------------------
-void Get_gridpoints(parameters par, int n, int *mdom, int *adom, int *ai0, int *ai1, int *aj0, int *aj1)
+void Get_gridpoints(parameters *par, int n, int *mdom, int *adom, int *ai0, int *ai1, int *aj0, int *aj1)
 {	// Getting the relevant gridpoints at which for a given unit vector DX the evaluation of the
 	// field equations and boundary conditions yields a non-vanishing entry for J*DX
 	// At the exit:
@@ -349,8 +349,8 @@ void Get_gridpoints(parameters par, int n, int *mdom, int *adom, int *ai0, int *
 	
 	Get_Indices_From_Index(par, n, &idom, &iF, &i, &j);
 		
-	N1 = par.N1[idom];              
-	N2 = par.N2[idom];
+	N1 = (*par).N1[idom];              
+	N2 = (*par).N2[idom];
 
 	*mdom   = 1;
 	adom[0] = idom;
@@ -365,9 +365,9 @@ void Get_gridpoints(parameters par, int n, int *mdom, int *adom, int *ai0, int *
 	return;
 }
 //----------------------------------------------------------------------------------------------------------
-void Get_JFD_Matrix(parameters par, double *X, JFD_Components *JFD){ // Calculating JFD (rows and columns in storage indices)
+void Get_JFD_Matrix(parameters *par, double *X, JFD_Components *JFD){ // Calculating JFD (rows and columns in storage indices)
 	int iDom, N1, N2,
-	    ntotal=par.ntotal, 
+	    ntotal=(*par).ntotal, 
 	    n=ntotal - nPar, N = n-1,
 	    iDom_col, iF, i, j, row, column, mcol, ii, jj, J, i0, i1, j0, j1, jdom,
 	    mdom, adom[1+nEdges], ai0[1+nEdges], aj0[1+nEdges], ai1[1+nEdges], aj1[1+nEdges],
@@ -405,8 +405,8 @@ void Get_JFD_Matrix(parameters par, double *X, JFD_Components *JFD){ // Calculat
 			iDom = adom[jdom];
 			i0   = ai0[jdom];	i1 = ai1[jdom];
 			j0   = aj0[jdom]; j1 = aj1[jdom]; 
-			N1=par.N1[iDom]; 
-			N2=par.N2[iDom]; 
+			N1=(*par).N1[iDom]; 
+			N2=(*par).N2[iDom]; 
  		
 			for(jj=j0; jj<=j1; jj++){
 				for(ii=i0; ii<=i1; ii++){
@@ -450,8 +450,8 @@ void Get_JFD_Matrix(parameters par, double *X, JFD_Components *JFD){ // Calculat
 		DExtraParameters[column]=1.;
 		
 		for(iDom=0; iDom<nDom; iDom++){
-			N1=par.N1[iDom];
-			N2=par.N2[iDom];
+			N1=(*par).N1[iDom];
+			N2=(*par).N2[iDom];
 			for(jj=0; jj<=N2; jj++){
 				for(ii=0; ii<=N1; ii++){
 					if(ii*jj*( ii-N1 )*( jj-N2 )!=0 )
@@ -486,9 +486,9 @@ void Get_JFD_Matrix(parameters par, double *X, JFD_Components *JFD){ // Calculat
 	return;
 }
 //----------------------------------------------------------------------------------------------------------
-void Get_Bandwidth(parameters par, JFD_Components JFD, int *n_of_Index, int *m1, int *m2){
+void Get_Bandwidth(parameters *par, JFD_Components JFD, int *n_of_Index, int *m1, int *m2){
 	// Lower (m1) and upper (m2) bandwidth of J_UL in the ordering n_of_Index
-	int n=par.ntotal - nPar, row, k, r, c;
+	int n=(*par).ntotal - nPar, row, k, r, c;
 
 	*m1 = *m2 = 0;
 	for(row=0; row<n; row++){
@@ -502,12 +502,12 @@ void Get_Bandwidth(parameters par, JFD_Components JFD, int *n_of_Index, int *m1,
 	return;
 }
 // //-----------------------------------------------------------------------------
-void Get_JFD_Components(parameters par, double *X, JFD_Components *JFD){
+void Get_JFD_Components(parameters *par, double *X, JFD_Components *JFD){
 // Calculates the remaining components of JFD
  // Note: For the band-matrix operations we use the 'Numerical Recipes in C'
  // which provide the corresponding routines for matrices and vectors with indices
  // starting from 1. Rows and columns of K_UL follow the ordering n_of_Index.
-	int n=par.ntotal - nPar, N = n-1,
+	int n=(*par).ntotal - nPar, N = n-1,
 	    m1=(*JFD).m1, m2=(*JFD).m2,
 		j, k, row_K, col_K, col_J;
 	double d=-1., row_max;
@@ -561,10 +561,10 @@ void Get_JFD_Components(parameters par, double *X, JFD_Components *JFD){
 	}
 }
 // -------------------------------------------------------------------
-void Solve_JFD_UL(parameters par, JFD_Components JFD, double *b){
+void Solve_JFD_UL(parameters *par, JFD_Components JFD, double *b){
 	// Solves J_UL * x = b in place (b and x in storage indices), 
 	// using the band LU decomposition of K_UL (rows/columns in the ordering n_of_Index, rows equilibrated)
-	int n=par.ntotal - nPar, k;
+	int n=(*par).ntotal - nPar, k;
 	double *c = dvector(0, n-1);
 
 	for(k=0; k<n; k++) c[JFD.n_of_Index[k]] = b[k]*JFD.row_scale[k];
@@ -574,8 +574,8 @@ void Solve_JFD_UL(parameters par, JFD_Components JFD, double *b){
 	free_dvector(c, 0, n-1);
 }
 // -------------------------------------------------------------------
-void PreCond(parameters par, JFD_Components JFD, double *X, double *b, double *Y, double *res){	// Newton Raphson Method, see pages 1, 2
-	int Ntotal = par.Ntotal, n=par.ntotal - nPar, N = n-1, jF, j;
+void PreCond(parameters *par, JFD_Components JFD, double *X, double *b, double *Y, double *res){	// Newton Raphson Method, see pages 1, 2
+	int Ntotal = (*par).Ntotal, n=(*par).ntotal - nPar, N = n-1, jF, j;
 	double *c_U, *c_L;
 	
 	c_U=dvector(0, N);
@@ -620,17 +620,17 @@ void PreCond(parameters par, JFD_Components JFD, double *X, double *b, double *Y
 
 }
 // -------------------------------------------------------------------
-void PreCondLU(parameters par, double **J, int *indx, double *X, double *b, double *Y, double *res)
+void PreCondLU(parameters *par, double **J, int *indx, double *X, double *b, double *Y, double *res)
 {	// Newton Raphson Method, see pages 1, 2
-	int Ntotal = par.Ntotal, ntotal=Ntotal+1;
+	int Ntotal = (*par).Ntotal, ntotal=Ntotal+1;
 	
 	copy_dvector(Y, b, 0, ntotal); 
 	lubksb(J, Ntotal, indx, Y, 0);	
 }
 // -------------------------------------------------------------------
-int newton_error(parameters par, double *X)
+int newton_error(parameters *par, double *X)
 {	// Newton Raphson Method, see pages 1, 2
-	int Ntotal = par.Ntotal, ntotal=Ntotal+1, iter=-1;
+	int Ntotal = (*par).Ntotal, ntotal=Ntotal+1, iter=-1;
 	double *F, norm;
 	
 	

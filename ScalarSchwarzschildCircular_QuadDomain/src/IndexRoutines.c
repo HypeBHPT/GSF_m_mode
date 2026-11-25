@@ -46,11 +46,11 @@ void Get_Index_Arrays(parameters *par)
 	return;
 }
 //---------------------------------------------------------------
-int Index(parameters par, int iDom, int iField, int j1, int j2){
+int Index(parameters *par, int iDom, int iField, int j1, int j2){
   
-  int n1=par.n1[iDom], n2=par.n2[iDom], n1n2=par.n1n2[iDom],
-  		i1= Index_Boundary(par.grid_1[iDom], j1, n1),
-  		i2= Index_Boundary(par.grid_2[iDom], j2, n2);
+  int n1=(*par).n1[iDom], n2=(*par).n2[iDom], n1n2=(*par).n1n2[iDom],
+  		i1= Index_Boundary((*par).grid_1[iDom], j1, n1),
+  		i2= Index_Boundary((*par).grid_2[iDom], j2, n2);
 
   		int II;
   		// if (n1<=n2) 
@@ -60,16 +60,16 @@ int Index(parameters par, int iDom, int iField, int j1, int j2){
   return iField + nFields*II;
 }
 //-------------------------------------------------------------------------------------------
-void Get_Indices_From_Index(parameters par, int indx, int *idom, int *If, int *i, int *j)
+void Get_Indices_From_Index(parameters *par, int indx, int *idom, int *If, int *i, int *j)
 {
   
 	int na, nb, n;
   *idom=nDom;
-  while(indx < nFields*par.n1n2[*idom])	*idom -=1;  
+  while(indx < nFields*(*par).n1n2[*idom])	*idom -=1;  
 
   if(*idom<nDom){
-  	int n1=par.n1[*idom];//,n2=par.n2[*idom];
-  	na = indx - nFields*par.n1n2[*idom];
+  	int n1=(*par).n1[*idom];//,n2=(*par).n2[*idom];
+  	na = indx - nFields*(*par).n1n2[*idom];
   	
   	// if(n1> n2){  		
   	// 	n=n2;

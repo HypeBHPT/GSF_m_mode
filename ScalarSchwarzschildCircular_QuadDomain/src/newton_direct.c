@@ -1,9 +1,9 @@
 #include "Solve_PDE.h"
 
 // -------------------------------------------------------------------------------
-void Jacobian_FD(parameters par, double *X, double **J)
+void Jacobian_FD(parameters *par, double *X, double **J)
 {
-	int j, k, Ntotal = par.Ntotal;
+	int j, k, Ntotal = (*par).Ntotal;
 	double *Xp, *Fp, *Xm, *Fm, eps = 5.e-6;
 	
 	Xp = dvector(0, Ntotal);
@@ -37,9 +37,9 @@ void Jacobian_FD(parameters par, double *X, double **J)
 // Reference spectral Jacobian: J_times_DX applied to every unit vector, cost O(n^2 N). Not used by the solvers
 // (they use Jacobian_Local); keep it to check Jacobian_Local whenever field equations, boundary/transition
 // conditions or the interface table change: both must agree to round-off at small N.
-void Jacobian(parameters par, double *X, double **J)
+void Jacobian(parameters *par, double *X, double **J)
 {
-	int j, l, Ntotal = par.Ntotal, ntotal=Ntotal+1;
+	int j, l, Ntotal = (*par).Ntotal, ntotal=Ntotal+1;
 	double *DX, *JDX;
 
 	DX  = dvector(0, Ntotal);
@@ -90,10 +90,10 @@ static void Get_DiffMatrices_1D(double **Dm1, double **Dm2, int N, double ***D)
 	}
 }
 //-----------------------------------------------------------------------------
-static void Set_UnitVector_Derivatives(parameters par, derivs_2D DW, double ***D1, double ***D2,
+static void Set_UnitVector_Derivatives(parameters *par, derivs_2D DW, double ***D1, double ***D2,
 									   int iDom, int iF, int k1, int k2, double value)
 {	// value = 1: set derivatives of the unit vector at (iDom, iF, k1, k2); value = 0: reset them
-	int j1, j2, n1 = par.n1[iDom], n2 = par.n2[iDom], indx;
+	int j1, j2, n1 = (*par).n1[iDom], n2 = (*par).n2[iDom], indx;
 	int set = (value != 0.);
 
 	for(j2=0; j2<n2; j2++){
@@ -117,10 +117,10 @@ static void Set_UnitVector_Derivatives(parameters par, derivs_2D DW, double ***D
 	}
 }
 //-----------------------------------------------------------------------------
-static void Jacobian_Rows_atPoint(parameters par, derivs_2D W, derivs_2D DW, double *Xpar, double *DXpar,
+static void Jacobian_Rows_atPoint(parameters *par, derivs_2D W, derivs_2D DW, double *Xpar, double *DXpar,
 								  int iDom, int j1, int j2, int col, double *Eq, double **J)
 {
-	int iF, N1 = par.N1[iDom], N2 = par.N2[iDom];
+	int iF, N1 = (*par).N1[iDom], N2 = (*par).N2[iDom];
 	if(j1*j2*( j1-N1 )*( j2-N2 )!=0 )
 		LinearFieldEquations(par, W, DW, Xpar, DXpar, iDom, j1, j2, Eq);
 	else
@@ -129,9 +129,9 @@ static void Jacobian_Rows_atPoint(parameters par, derivs_2D W, derivs_2D DW, dou
 		J[Index(par, iDom, iF, j1, j2)][col] = Eq[iF];
 }
 //-----------------------------------------------------------------------------
-void Jacobian_Local(parameters par, double *X, double **J)
+void Jacobian_Local(parameters *par, double *X, double **J)
 {
-	int iDom, iF, k1, k2, j1, j2, iEdge, Ntotal = par.Ntotal, nTotal = Ntotal+1, col, i;
+	int iDom, iF, k1, k2, j1, j2, iEdge, Ntotal = (*par).Ntotal, nTotal = Ntotal+1, col, i;
 	double *Eq = dvector(0, nFields-1), *EqPar = dvector(0, nPar),
 		   *Xpar = dvector(0, nPar), *DXpar = dvector(0, nPar);
 	double ***D1[nDom], ***D2[nDom];
@@ -148,20 +148,20 @@ void Jacobian_Local(parameters par, double *X, double **J)
 	fill0_dmatrix(J, 0, nTotal, 0, nTotal);
 
 	for(iDom=0; iDom<nDom; iDom++){
-		int N1 = par.N1[iDom], N2 = par.N2[iDom];
+		int N1 = (*par).N1[iDom], N2 = (*par).N2[iDom];
 		D1[iDom] = (double ***) malloc(5*sizeof(double **));
 		D2[iDom] = (double ***) malloc(5*sizeof(double **));
 		for(i=1; i<=4; i++){
 			D1[iDom][i] = dmatrix(0, N1, 0, N1);
 			D2[iDom][i] = dmatrix(0, N2, 0, N2);
 		}
-		Get_DiffMatrices_1D(par.D1_chi_1[iDom], par.D2_chi_1[iDom], N1, D1[iDom]);
-		Get_DiffMatrices_1D(par.D1_chi_2[iDom], par.D2_chi_2[iDom], N2, D2[iDom]);
+		Get_DiffMatrices_1D((*par).D1_chi_1[iDom], (*par).D2_chi_1[iDom], N1, D1[iDom]);
+		Get_DiffMatrices_1D((*par).D1_chi_2[iDom], (*par).D2_chi_2[iDom], N2, D2[iDom]);
 	}
 
 	// columns of the grid unknowns
 	for(iDom=0; iDom<nDom; iDom++){
-		int N1 = par.N1[iDom], N2 = par.N2[iDom];
+		int N1 = (*par).N1[iDom], N2 = (*par).N2[iDom];
 		for(k2=0; k2<=N2; k2++){
 			for(k1=0; k1<=N1; k1++){
 				for(iF=0; iF<nFields; iF++){
@@ -175,9 +175,9 @@ void Jacobian_Local(parameters par, double *X, double **J)
 
 					// rows on the edges of the neighbouring domains glued to iDom
 					for(iEdge=0; iEdge<nEdges; iEdge++){
-						int mDom = par.Interface_Dom[iDom][iEdge], mEdge = par.Interface_Edge[iDom][iEdge];
+						int mDom = (*par).Interface_Dom[iDom][iEdge], mEdge = (*par).Interface_Edge[iDom][iEdge];
 						if(mDom < 0) continue;
-						int M1 = par.N1[mDom], M2 = par.N2[mDom], m;
+						int M1 = (*par).N1[mDom], M2 = (*par).N2[mDom], m;
 						if(mEdge == EDGE_1_LHS || mEdge == EDGE_1_RHS){
 							j1 = (mEdge == EDGE_1_LHS) ? 0 : M1;
 							for(m=0; m<=M2; m++) Jacobian_Rows_atPoint(par, W, DW, Xpar, DXpar, mDom, j1, m, col, Eq, J);
@@ -216,8 +216,8 @@ void Jacobian_Local(parameters par, double *X, double **J)
 
 	for(iDom=0; iDom<nDom; iDom++){
 		for(i=1; i<=4; i++){
-			free_dmatrix(D1[iDom][i], 0, par.N1[iDom], 0, par.N1[iDom]);
-			free_dmatrix(D2[iDom][i], 0, par.N2[iDom], 0, par.N2[iDom]);
+			free_dmatrix(D1[iDom][i], 0, (*par).N1[iDom], 0, (*par).N1[iDom]);
+			free_dmatrix(D2[iDom][i], 0, (*par).N2[iDom], 0, (*par).N2[iDom]);
 		}
 		free(D1[iDom]); free(D2[iDom]);
 	}
@@ -228,9 +228,9 @@ void Jacobian_Local(parameters par, double *X, double **J)
 }
 
 //-----------------------------------------------------------------------------
-void JacobianBand(parameters par, double *X, double **J)
+void JacobianBand(parameters *par, double *X, double **J)
 {
-	int j, l, Ntotal = par.Ntotal, ntotal=Ntotal+1;
+	int j, l, Ntotal = (*par).Ntotal, ntotal=Ntotal+1;
 	double *DX, *JDX;
 
 	DX  = dvector(0, Ntotal);
@@ -254,9 +254,9 @@ void JacobianBand(parameters par, double *X, double **J)
 	
 }
 // -------------------------------------------------------------------
-int newton_direct(parameters par, double *X)
+int newton_direct(parameters *par, double *X)
 {	// Newton Raphson Method, see pages 1, 2
-	int Ntotal = par.Ntotal, ntotal=Ntotal+1, *indx, iter=0, j, FLAG=0;
+	int Ntotal = (*par).Ntotal, ntotal=Ntotal+1, *indx, iter=0, j, FLAG=0;
 	double *F, *DX, **J, d, norm, norm_prev;
 	
 	F     = dvector(0, Ntotal);
@@ -274,8 +274,8 @@ int newton_direct(parameters par, double *X)
 	copy_dvector(DX, F, 0, ntotal); 
 	
 	if (Newton_verb == 1){
-		fprintf(par.fout, " Newton Raphson Method: Initial Residual: \t |F| = %e \n", norm);
-		fprintf(par.fout, " ------------------------------------------------------------------\n");
+		fprintf((*par).fout, " Newton Raphson Method: Initial Residual: \t |F| = %e \n", norm);
+		fprintf((*par).fout, " ------------------------------------------------------------------\n");
 		
 	}
 	// exit(-1);
@@ -333,10 +333,10 @@ int newton_direct(parameters par, double *X)
 		if (Newton_verb == 1){
 // 			printf(" Newton: iter = %3d \t Number of bicgstab-steps = %3d \t |F| = %e \n",
 			if (isinf(norm) || isnan(norm) || norm > 1.0e+10) {
-				fprintf(par.fout, "\n No Convergence of the Newton Raphson Method. Now exiting to system.\n\n");
+				fprintf((*par).fout, "\n No Convergence of the Newton Raphson Method. Now exiting to system.\n\n");
 // 				exit(1);
 			}
-			fprintf(par.fout," Newton: iter = %3d \t |F| = %e (%3.2e), %d \n", iter, norm, Newton_tol, FLAG);
+			fprintf((*par).fout," Newton: iter = %3d \t |F| = %e (%3.2e), %d \n", iter, norm, Newton_tol, FLAG);
 		}	
 	}
 	Newton_Report(par, FLAG);
@@ -348,9 +348,9 @@ int newton_direct(parameters par, double *X)
 	return iter;
 }
 // -------------------------------------------------------------------
-int newton_SVN(parameters par, double *X)
+int newton_SVN(parameters *par, double *X)
 {	// Newton Raphson Method, see pages 1, 2
-	int Ntotal = par.Ntotal, ntotal=Ntotal+1, iter=0, i,j, FLAG=-1;
+	int Ntotal = (*par).Ntotal, ntotal=Ntotal+1, iter=0, i,j, FLAG=-1;
 	double *F, **J, norm, **V, *W, **U, *b, *dx;
 	
 	F     = dvector(0, Ntotal);
