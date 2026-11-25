@@ -1,4 +1,6 @@
-# usage: gnuplot -e "dat='timing.dat'; out='timing_QuadDomain'" timing.gp
+# usage: gnuplot -e "dat='timing_withChebEnhance.dat'; out='timing_QuadDomain_withChebEnhance'" timing.gp
+#        gnuplot -e "dat='timing_noChebEnhance.dat';   out='timing_QuadDomain_noChebEnhance'"   timing.gp
+# noChebEnhance: spectral derivatives via Chebyshev transforms (up to commit 79f1cfe); withChebEnhance: differentiation matrices (ac0c8e7)
 # columns: 1 N, 2 n, 3 bw, 4 tot0, 5 jac0, 6 lu0, 7 tot1, 8 jac1, 9 lu1, 10 tot2, 11 pc, ..., 19 speedup_newLU, 20 speedup_BiCGStab
 OLD = '#eb6834'; NEW = '#1baf7a'; BI = '#2a78d6'; INK = '#3d3d3a'; MUTED = '#8a8a85'; GRID = '#e4e3de'
 set style line 1 lc rgb OLD lw 2 pt 7 ps 0.9
