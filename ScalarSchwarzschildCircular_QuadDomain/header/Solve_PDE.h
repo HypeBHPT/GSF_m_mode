@@ -16,8 +16,11 @@
 
 #define Newton_itmin  2  
 #define Newton_itmax  5  
-#define Newton_tol    1.e-12
+#define Newton_tol    1.e-9  // stop if |F| < Newton_tol ...
+#define Newton_stag   1.e-1  // ... or on stagnation, |F| > Newton_stag*|F_prev| (residual floor reached; it grows with N, ~1e-9 at N=30, ~1e-6 at N=80)
 #define Newton_verb   1 
+
+#define JACOBIAN_LOCAL 1 // method 1: 1 = spectral Jacobian assembled locally (Jacobian_Local), 0 = original column-by-column J_times_DX (Jacobian)
 
 #define bicgstab_itmax 200
 #define bicgstab_decr 1.e-3
@@ -203,6 +206,9 @@ void free_derivs_2D(derivs_2D *v, int n);
 // Routines in "newton_direct.c"
 void Jacobian_FD(parameters par, double *X, double **J);
 void Jacobian(parameters par, double *X, double **J);
+void Jacobian_Local(parameters par, double *X, double **J);
+int Newton_Status(double norm, double norm_prev);
+void Newton_Report(parameters par, int FLAG);
 void JacobianBand(parameters par, double *X, double **J);
 int newton_direct(parameters par, double *X);
 int newton_SVN(parameters par, double *X);

@@ -2,7 +2,7 @@
 // -------------------------------------------------------------------
 int newton(parameters par, double *X)
 {	// Newton Raphson Method, see pages 1, 2
-	int Ntotal = par.Ntotal, ntotal=Ntotal+1, iter=0, j, output_bicgstab=0, FLAG=-1;
+	int Ntotal = par.Ntotal, ntotal=Ntotal+1, iter=0, j, output_bicgstab=0, FLAG=0;
 	double *F, *DX, norm, norm_prev;
 	
 	F     = dvector(0, Ntotal);
@@ -28,12 +28,9 @@ int newton(parameters par, double *X)
 		// exit(1);	
 	}
  	
-	norm_prev = 1.e15;
-	// while(iter < Newton_itmin || (/*FLAG < 0*/ norm > Newton_tol  && iter < Newton_itmax)){
-	while(iter < Newton_itmin || (FLAG < 0 /*norm < Newton_tol*/  && iter < Newton_itmax)){
-		// if(norm < Newton_tol) FLAG++;
+	// FLAG (see Newton_Status): 0 = continue, 1 = |F| < Newton_tol, 2 = stagnation (residual floor reached)
+	while(iter < Newton_itmin || (FLAG == 0 && iter < Newton_itmax)){
 		double normres=-1.0;
-		if(norm < Newton_tol || norm/norm_prev>10*bicgstab_decr) FLAG++;
 		norm_prev = norm;
 		iter += 1;
 		fill0_dvector(DX, 0, ntotal); 
@@ -46,13 +43,16 @@ int newton(parameters par, double *X)
 			get_BandMatrix(par, X, &JFD);
 		}
 		output_bicgstab = bicgstab(par, X, DX, F, &normres, JFD);
+		if (output_bicgstab < 0){ // -1: bicgstab_itmax reached, -10/-11: breakdown (rho/omega); DX is the best iterate so far
+			fprintf(par.fout, "\n WARNING: BiCGStab did not converge (code %d), |r| = %e > tol = %e\n", output_bicgstab, normres, par.bicgstab_tol); fflush(0);
+		}
 // 		printf("in newton after bicgstab\n"); exit(1);
 		
 		for (j = 0; j < ntotal; j++) X[j] -= DX[j];
 
 		F_of_X(par, X, F);
 		norm = norm2(F, ntotal);///sqrt(ntotal);
-		
+		FLAG = Newton_Status(norm, norm_prev);
 		
 		if (Newton_verb == 1){
 			
@@ -63,11 +63,7 @@ int newton(parameters par, double *X)
 			fprintf(par.fout, " Newton: iter = %3d \t Number of bicgstab-steps = %3d \t |F| = %e (%3.2e), %d \n", iter, output_bicgstab, norm, Newton_tol, FLAG);
 		}	
 	}
-	if(norm > Newton_tol){
-		fprintf(par.fout,
-		" Newton Raphson Method failed to converge to prescribed tolerance. Now move on to the next sequence element.\n"
-		); fflush(0);
-	}
+	Newton_Report(par, FLAG);
 
 	// PrintVector(par, F, 0, Ntotal);
 
@@ -77,9 +73,27 @@ int newton(parameters par, double *X)
 	return iter;
 }
 //-----------------------------------------------------------------------------
+int Newton_Status(double norm, double norm_prev)
+{	// Newton stopping criterion, evaluated after each update:
+	// 1: converged to Newton_tol; 2: stagnation, the residual no longer decreases by at least 1/Newton_stag
+	//    (round-off floor of the discrete problem, which grows with the resolution); 0: continue
+	if(norm < Newton_tol) return 1;
+	if(norm > Newton_stag*norm_prev) return 2;
+	return 0;
+}
+//-----------------------------------------------------------------------------
+void Newton_Report(parameters par, int FLAG)
+{
+	if(FLAG == 0)
+		fprintf(par.fout, " Newton Raphson Method: Newton_itmax reached before |F| < Newton_tol or stagnation. Now move on to the next sequence element.\n");
+	else if(FLAG == 2 && Newton_verb == 1)
+		fprintf(par.fout, " Newton Raphson Method: stopped on stagnation (residual floor)\n");
+	fflush(0);
+}
+//-----------------------------------------------------------------------------
 int bicgstab(parameters par, double *X, double *DX, double *F, double *normres, JFD_Components JFD)
 {	// Biconjugate Stabilized Gradient Method, see pages 1, 2, http://www.netlib.org/templates/
-	int Ntotal=par.Ntotal,ntotal=Ntotal+1, iter, n;
+	int Ntotal=par.Ntotal,ntotal=Ntotal+1, iter, n, converged = 0, nsteps = 0;
 	double alpha = 0., beta = 0., rho = 0., rho1 = 1., rhotol = 1e-50, omega = 1.0e-50, omegatol = 1e-50,
 		*p, *ph, *q, *r, *rt, *s, *sh, *t;
 
@@ -119,10 +133,11 @@ int bicgstab(parameters par, double *X, double *DX, double *F, double *normres, 
 	for (n = 0; n < ntotal; n++) rt[n] = r[n] = p[n] = F[n] - r[n];
 	
 
-	*normres = norm2(r, ntotal);	
-	if (*normres <= par.bicgstab_tol) return 0;
+	*normres = norm2(r, ntotal);
+	if (*normres <= par.bicgstab_tol) converged = 1; // already converged: skip the loop, but still free the vectors below
 
-	for (iter = 0; iter < bicgstab_itmax; iter++){
+	for (iter = 0; iter < bicgstab_itmax && !converged; iter++){
+		nsteps = iter+1;
 		rho = scalarproduct(rt, r, ntotal);
 		if (fabs(rho) < rhotol)	  break;		
 		if (iter > 0){ // compute direction vector p
@@ -146,6 +161,7 @@ int bicgstab(parameters par, double *X, double *DX, double *F, double *normres, 
 		if (*normres <= par.bicgstab_tol){
 			for (n = 0; n < ntotal; n++)
 				DX[n] += alpha * ph[n];
+			converged = 1;
 			break;
 		}
 		// compute stabilizer vector sh and scalar omega:
@@ -165,7 +181,7 @@ int bicgstab(parameters par, double *X, double *DX, double *F, double *normres, 
 		// are we done? 
 		*normres = norm2(r, ntotal);
 		if (bicgstab_verb == 1) {fprintf(par.fout, "BiCGStab: iter = %2d  norm = %6.1e\r", iter+1, *normres);fflush(0); }
-		if (*normres <= par.bicgstab_tol)  break;
+		if (*normres <= par.bicgstab_tol){ converged = 1; break; }
 		
 		if (fabs(omega) < omegatol)  break;
 	}
@@ -176,18 +192,20 @@ int bicgstab(parameters par, double *X, double *DX, double *F, double *normres, 
 	free_dvector(s,  0, ntotal-1); 		free_dvector(sh, 0, ntotal-1); 
 	free_dvector(rt, 0, ntotal-1); 		free_dvector(t,  0, ntotal-1);
 		
-	/* iteration failed */
-	if (iter > bicgstab_itmax) return  -1;
-	
+	/* success! returns the number of BiCGStab steps (0 if the initial residual was already below tolerance) */
+	if (converged){
+		if (bicgstab_verb == 1){fprintf(par.fout, "BiCGStab: iter = %2d  norm = %6.1e\n", nsteps, *normres);fflush(0); }
+		return nsteps;
+	}
+
 	/* breakdown */
 	if (fabs(rho) < rhotol) return -10;
 	if (fabs(omega) < omegatol) return -11;
-	
-	/* success! */
-	if (bicgstab_verb == 1){fprintf(par.fout, "BiCGStab: iter = %2d  norm = %6.1e\n", iter+1, *normres);fflush(0); }
+
+	/* iteration failed: bicgstab_itmax reached */
+	return  -1;
 
 	// free_dmatrix(J,    0, Ntotal, 0, Ntotal);
-	return iter;
 }
 //--------------------------------------------------------------------------------------------------------------------
 void get_BandMatrix(parameters par, double *X, JFD_Components *JFD){

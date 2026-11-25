@@ -64,6 +64,172 @@ void Jacobian(parameters par, double *X, double **J)
 }
 
 //-----------------------------------------------------------------------------
+// Spectral Jacobian assembled column by column, but exploiting locality (cost O(n * n_Dom) instead of O(n^2 N)).
+// The spectral derivatives are linear and act per domain, per field, per grid line. For the unit vector
+// e at (iDom0, iF0, k1, k2):
+//   pure chi1-derivatives (d1, d11, d111, d1111) are non-zero only on the line j2 = k2 of iDom0,
+//   pure chi2-derivatives (d2, d22, d222, d2222) only on the line j1 = k1,
+//   mixed derivatives are outer products D1^(p)[j1][k1] * D2^(q)[j2][k2] over the whole domain iDom0.
+// The 1D differentiation matrices D^(p) are obtained once from Spectral_derivative acting on unit vectors
+// (same operations as in Get_Derivatives). The rows that can be non-zero are: all points of iDom0 and the
+// glued edges of its neighbours (interface table Interface_Dom / Interface_Edge). All other entries of J are 0.
+//-----------------------------------------------------------------------------
+static void Get_DiffMatrices_1D(char *grid, int N, double ***D)
+{	// D[p][j][k] = p-th derivative at x_j of the cardinal function of x_k, p = 1..4 (D[0] unused)
+	int j, k, n = N+1;
+	double *e = dvector(0, N), *d1 = dvector(0, N), *d2 = dvector(0, N), *d3 = dvector(0, N), *d4 = dvector(0, N);
+
+	for(k=0; k<n; k++){
+		for(j=0; j<n; j++) e[j] = 0.;
+		e[k] = 1.;
+		Spectral_derivative(grid, e,  d1, d2, N);
+		Spectral_derivative(grid, d2, d3, d4, N);  // 3rd and 4th derivatives as in Get_Derivatives
+		for(j=0; j<n; j++){
+			D[1][j][k] = d1[j]; D[2][j][k] = d2[j]; D[3][j][k] = d3[j]; D[4][j][k] = d4[j];
+		}
+	}
+	free_dvector(e, 0, N);   free_dvector(d1, 0, N); free_dvector(d2, 0, N);
+	free_dvector(d3, 0, N);  free_dvector(d4, 0, N);
+}
+//-----------------------------------------------------------------------------
+static void Set_UnitVector_Derivatives(parameters par, derivs_2D DW, double ***D1, double ***D2,
+									   int iDom, int iF, int k1, int k2, double value)
+{	// value = 1: set derivatives of the unit vector at (iDom, iF, k1, k2); value = 0: reset them
+	int j1, j2, n1 = par.n1[iDom], n2 = par.n2[iDom], indx;
+	int set = (value != 0.);
+
+	for(j2=0; j2<n2; j2++){
+		for(j1=0; j1<n1; j1++){
+			indx = Index(par, iDom, iF, j1, j2);
+			double a1 = D1[1][j1][k1], a2 = D1[2][j1][k1], a3 = D1[3][j1][k1], a4 = D1[4][j1][k1],
+				   b1 = D2[1][j2][k2], b2 = D2[2][j2][k2], b3 = D2[3][j2][k2], b4 = D2[4][j2][k2];
+			int on1 = (j2 == k2), on2 = (j1 == k1);
+
+			DW.d0[indx]    = set*(on1 && on2);
+			DW.d1[indx]    = set*on1*a1;   DW.d11[indx]   = set*on1*a2;
+			DW.d111[indx]  = set*on1*a3;   DW.d1111[indx] = set*on1*a4;
+			DW.d2[indx]    = set*on2*b1;   DW.d22[indx]   = set*on2*b2;
+			DW.d222[indx]  = set*on2*b3;   DW.d2222[indx] = set*on2*b4;
+
+			DW.d12[indx]    = set*a1*b1;
+			DW.d112[indx]   = set*a2*b1;   DW.d122[indx]   = set*a1*b2;
+			DW.d1112[indx]  = set*a3*b1;   DW.d1122[indx]  = set*a2*b2;   DW.d1222[indx] = set*a1*b3;
+			DW.d11222[indx] = set*a2*b3;
+		}
+	}
+}
+//-----------------------------------------------------------------------------
+static void Jacobian_Rows_atPoint(parameters par, derivs_2D W, derivs_2D DW, double *Xpar, double *DXpar,
+								  int iDom, int j1, int j2, int col, double *Eq, double **J)
+{
+	int iF, N1 = par.N1[iDom], N2 = par.N2[iDom];
+	if(j1*j2*( j1-N1 )*( j2-N2 )!=0 )
+		LinearFieldEquations(par, W, DW, Xpar, DXpar, iDom, j1, j2, Eq);
+	else
+		LinearBoundaryCondition(par, W, DW, Xpar, DXpar, iDom, j1, j2, Eq);
+	for(iF=0; iF<nFields; iF++)
+		J[Index(par, iDom, iF, j1, j2)][col] = Eq[iF];
+}
+//-----------------------------------------------------------------------------
+void Jacobian_Local(parameters par, double *X, double **J)
+{
+	int iDom, iF, k1, k2, j1, j2, iEdge, Ntotal = par.Ntotal, nTotal = Ntotal+1, col, i;
+	double *Eq = dvector(0, nFields-1), *EqPar = dvector(0, nPar),
+		   *Xpar = dvector(0, nPar), *DXpar = dvector(0, nPar);
+	double ***D1[nDom], ***D2[nDom];
+	derivs_2D W, DW;
+
+	allocate_derivs_2D(&W,  nTotal);
+	allocate_derivs_2D(&DW, nTotal);
+	fill0_derivs_2D(DW, nTotal);
+	copy_X_to_W(par, X, W);
+	Get_Derivatives(par, W);           // background: computed once, not once per column
+	get_ExtraPar_from_X(par, X, Xpar);
+	for(i=0; i<=nPar; i++) DXpar[i] = 0.;
+
+	fill0_dmatrix(J, 0, nTotal, 0, nTotal);
+
+	for(iDom=0; iDom<nDom; iDom++){
+		int N1 = par.N1[iDom], N2 = par.N2[iDom];
+		D1[iDom] = (double ***) malloc(5*sizeof(double **));
+		D2[iDom] = (double ***) malloc(5*sizeof(double **));
+		for(i=1; i<=4; i++){
+			D1[iDom][i] = dmatrix(0, N1, 0, N1);
+			D2[iDom][i] = dmatrix(0, N2, 0, N2);
+		}
+		Get_DiffMatrices_1D(par.grid_1[iDom], N1, D1[iDom]);
+		Get_DiffMatrices_1D(par.grid_2[iDom], N2, D2[iDom]);
+	}
+
+	// columns of the grid unknowns
+	for(iDom=0; iDom<nDom; iDom++){
+		int N1 = par.N1[iDom], N2 = par.N2[iDom];
+		for(k2=0; k2<=N2; k2++){
+			for(k1=0; k1<=N1; k1++){
+				for(iF=0; iF<nFields; iF++){
+					col = Index(par, iDom, iF, k1, k2);
+					Set_UnitVector_Derivatives(par, DW, D1[iDom], D2[iDom], iDom, iF, k1, k2, 1.);
+
+					// rows in the own domain
+					for(j2=0; j2<=N2; j2++)
+						for(j1=0; j1<=N1; j1++)
+							Jacobian_Rows_atPoint(par, W, DW, Xpar, DXpar, iDom, j1, j2, col, Eq, J);
+
+					// rows on the edges of the neighbouring domains glued to iDom
+					for(iEdge=0; iEdge<nEdges; iEdge++){
+						int mDom = par.Interface_Dom[iDom][iEdge], mEdge = par.Interface_Edge[iDom][iEdge];
+						if(mDom < 0) continue;
+						int M1 = par.N1[mDom], M2 = par.N2[mDom], m;
+						if(mEdge == EDGE_1_LHS || mEdge == EDGE_1_RHS){
+							j1 = (mEdge == EDGE_1_LHS) ? 0 : M1;
+							for(m=0; m<=M2; m++) Jacobian_Rows_atPoint(par, W, DW, Xpar, DXpar, mDom, j1, m, col, Eq, J);
+						}
+						else{
+							j2 = (mEdge == EDGE_2_LHS) ? 0 : M2;
+							for(m=0; m<=M1; m++) Jacobian_Rows_atPoint(par, W, DW, Xpar, DXpar, mDom, m, j2, col, Eq, J);
+						}
+					}
+
+					// rows of the extra parameters (if any)
+					if(nPar > 0){
+						LinearParameterEquations(par, W, DW, Xpar, DXpar, EqPar);
+						for(i=0; i<nPar; i++) J[Ntotal-i][col] = EqPar[i];
+					}
+
+					Set_UnitVector_Derivatives(par, DW, D1[iDom], D2[iDom], iDom, iF, k1, k2, 0.);
+				}
+			}
+		}
+	}
+
+	// columns of the extra parameters: they may couple to every row, use the full J_times_DX
+	if(nPar > 0){
+		double *DX = dvector(0, Ntotal), *JDX = dvector(0, Ntotal);
+		fill0_dvector(DX, 0, nTotal);
+		for(i=0; i<nPar; i++){
+			col = Ntotal-i;
+			DX[col] = 1.;
+			J_times_DX(par, X, DX, JDX);
+			for(j1=0; j1<=Ntotal; j1++) J[j1][col] = JDX[j1];
+			DX[col] = 0.;
+		}
+		free_dvector(DX, 0, Ntotal); free_dvector(JDX, 0, Ntotal);
+	}
+
+	for(iDom=0; iDom<nDom; iDom++){
+		for(i=1; i<=4; i++){
+			free_dmatrix(D1[iDom][i], 0, par.N1[iDom], 0, par.N1[iDom]);
+			free_dmatrix(D2[iDom][i], 0, par.N2[iDom], 0, par.N2[iDom]);
+		}
+		free(D1[iDom]); free(D2[iDom]);
+	}
+	free_derivs_2D(&W,  nTotal);
+	free_derivs_2D(&DW, nTotal);
+	free_dvector(Eq, 0, nFields-1);   free_dvector(EqPar, 0, nPar);
+	free_dvector(Xpar, 0, nPar);      free_dvector(DXpar, 0, nPar);
+}
+
+//-----------------------------------------------------------------------------
 void JacobianBand(parameters par, double *X, double **J)
 {
 	int j, l, Ntotal = par.Ntotal, ntotal=Ntotal+1;
@@ -92,8 +258,8 @@ void JacobianBand(parameters par, double *X, double **J)
 // -------------------------------------------------------------------
 int newton_direct(parameters par, double *X)
 {	// Newton Raphson Method, see pages 1, 2
-	int Ntotal = par.Ntotal, ntotal=Ntotal+1, *indx, iter=0, j, FLAG=-1;
-	double *F, *DX, **J, d, norm;
+	int Ntotal = par.Ntotal, ntotal=Ntotal+1, *indx, iter=0, j, FLAG=0;
+	double *F, *DX, **J, d, norm, norm_prev;
 	
 	F     = dvector(0, Ntotal);
 	DX    = dvector(0, Ntotal);
@@ -115,7 +281,8 @@ int newton_direct(parameters par, double *X)
 		
 	}
 	// exit(-1);
-	Jacobian(par, X, J);
+	if(JACOBIAN_LOCAL == 1) Jacobian_Local(par, X, J); // O(n * n_Dom)
+	else                    Jacobian(par, X, J);       // O(n^2 N), original
 	// PrintMatrix(par, "Jacobian.txt", J, 0, Ntotal, 0, Ntotal);
 	// exit(-1);
 
@@ -127,8 +294,9 @@ int newton_direct(parameters par, double *X)
 	ludcmp(J, Ntotal, indx, &d, 0);		
 	
 	
-	while(iter < Newton_itmin || (FLAG < 0  && iter < Newton_itmax)){
-		if(norm < Newton_tol) FLAG++;
+	// FLAG (see Newton_Status in newton.c): 0 = continue, 1 = |F| < Newton_tol, 2 = stagnation (residual floor reached)
+	while(iter < Newton_itmin || (FLAG == 0  && iter < Newton_itmax)){
+		norm_prev = norm;
 		iter += 1;
 		// Jacobian_FD(par, X, J);			
 		// PrintMatrix(par, "Jacobian_FD.txt", J, 0, Ntotal, 0, Ntotal);
@@ -163,6 +331,7 @@ int newton_direct(parameters par, double *X)
 	    // exit(-1);
 
 		norm = norm2(F, ntotal);
+		FLAG = Newton_Status(norm, norm_prev);
 		copy_dvector(DX, F, 0, ntotal); 
 		if (Newton_verb == 1){
 // 			printf(" Newton: iter = %3d \t Number of bicgstab-steps = %3d \t |F| = %e \n",
@@ -173,10 +342,7 @@ int newton_direct(parameters par, double *X)
 			fprintf(par.fout," Newton: iter = %3d \t |F| = %e (%3.2e), %d \n", iter, norm, Newton_tol, FLAG);
 		}	
 	}
-	if(norm > Newton_tol)
-		fprintf(par.fout,
-		" Newton Raphson Method failed to converge to prescribed tolerance. Now move on to the next sequence element.\n"
-		);
+	Newton_Report(par, FLAG);
 
 	free_dvector(F,    0, Ntotal);
 	free_dvector(DX,   0, Ntotal);
