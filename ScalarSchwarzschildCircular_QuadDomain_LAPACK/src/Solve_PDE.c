@@ -95,5 +95,5 @@ int main()
 	printf("number of threads = %d, Total time = %3.5e s\n", n_omp, final_time-start_time);
 
 
-	return 1;
+	return 0; // success (job scripts test the exit status)
 }
