@@ -38,9 +38,35 @@ void Construct_grid(parameters *par){
 		
 		for(j1=0; j1<=N1; j1++) (*par).grid_chi_1[iDom][j1] = get_grid((*par).grid_1[iDom] , j1, N1);
 		for(j2=0; j2<=N2; j2++) (*par).grid_chi_2[iDom][j2] = get_grid((*par).grid_2[iDom] , j2, N2);
+
+		// differentiation matrices: computed once here, applied in Get_Derivatives (replaces Chebyshev transforms per grid line)
+		(*par).D1_chi_1[iDom] = dmatrix(0, N1, 0, N1);	(*par).D2_chi_1[iDom] = dmatrix(0, N1, 0, N1);
+		(*par).D1_chi_2[iDom] = dmatrix(0, N2, 0, N2);	(*par).D2_chi_2[iDom] = dmatrix(0, N2, 0, N2);
+		Get_DifferentiationMatrices((*par).grid_1[iDom], N1, (*par).D1_chi_1[iDom], (*par).D2_chi_1[iDom]);
+		Get_DifferentiationMatrices((*par).grid_2[iDom], N2, (*par).D1_chi_2[iDom], (*par).D2_chi_2[iDom]);
 	}
 
 	return;
+}
+//----------------------------------------------------------------
+void Get_DifferentiationMatrices(char *grid, int N, double **D1, double **D2){
+	// D1[m][j], D2[m][j]: 1st and 2nd derivative at x_m of the cardinal function of x_j (analytic, spectral_utilities.c).
+	// For other grids (Fourier) the matrices are obtained by applying Spectral_derivative to unit vectors.
+	int j, m;
+	if(strcmp(grid, "Lobatto") == 0)        Chebyshev_Differentiation_Matrices_Lobatto(N, D1, D2);
+	else if(strcmp(grid, "Radau_RHS") == 0) Chebyshev_Differentiation_Matrices_Radau_RHS(N, D1, D2);
+	else if(strcmp(grid, "Radau_LHS") == 0) Chebyshev_Differentiation_Matrices_Radau_LHS(N, D1, D2);
+	else if(strcmp(grid, "Gauss") == 0)     Chebyshev_Differentiation_Matrices_Gauss(N, D1, D2);
+	else{
+		double *e = dvector(0, N), *d1 = dvector(0, N), *d2 = dvector(0, N);
+		for(j=0; j<=N; j++){
+			for(m=0; m<=N; m++) e[m] = 0.;
+			e[j] = 1.;
+			Spectral_derivative(grid, e, d1, d2, N);
+			for(m=0; m<=N; m++){ D1[m][j] = d1[m]; D2[m][j] = d2[m]; }
+		}
+		free_dvector(e, 0, N); free_dvector(d1, 0, N); free_dvector(d2, 0, N);
+	}
 }
 //----------------------------------------------------------------
 void free_grid(parameters *par){
@@ -49,8 +75,8 @@ void free_grid(parameters *par){
 	for(iDom=0; iDom < nDom; iDom++){
 		N1 = (*par).N1[iDom];	free_dvector( (*par).grid_chi_1[iDom], 0, N1);
 		N2 = (*par).N2[iDom]; free_dvector( (*par).grid_chi_2[iDom], 0, N2);		
-		
-
+		free_dmatrix((*par).D1_chi_1[iDom], 0, N1, 0, N1);	free_dmatrix((*par).D2_chi_1[iDom], 0, N1, 0, N1);
+		free_dmatrix((*par).D1_chi_2[iDom], 0, N2, 0, N2);	free_dmatrix((*par).D2_chi_2[iDom], 0, N2, 0, N2);
 	}
 
 	return;

@@ -56,6 +56,7 @@ typedef struct PARAMETERS{
 	char grid_1[nDom][50], grid_2[nDom][50], SimName[800];
 
 	double 	*grid_chi_1[nDom], *grid_chi_2[nDom],
+			**D1_chi_1[nDom], **D2_chi_1[nDom], **D1_chi_2[nDom], **D2_chi_2[nDom], // 1D differentiation matrices (Construct_grid), used in Get_Derivatives
 			AnMR_kappa_1[nDom], AnMR_x_boundary_1[nDom], AnMR_kappa_2[nDom], AnMR_x_boundary_2[nDom];
 	
 	//---- HYPERBOLOIDAL SELF FORCE PARAMETERS
@@ -247,6 +248,8 @@ void LinearFieldDerivativeJumpEquations_Boundary_chi2(parameters par, derivs_2D 
 
 // Routines in "derivatives.c"
 void Spectral_derivative(char *grid, double *f, double *df, double *d2f, int N);
+void Get_Derivatives_Transforms(parameters par, derivs_2D W);
+void MatVec(double **D, double *f, double *df, int n);
 void Get_Derivatives(parameters par, derivs_2D W);
 void Get_DerivativesFinDif(parameters par, derivs_2D v);
 void Get_DerivativesFinDif_grid(parameters par, int i, int j, int i_field, int idom, derivs_2D v);
@@ -303,6 +306,7 @@ void output_Puncture_at_Boundary(parameters par);
 int total_grid_points(char *grid, int N);
 double get_grid(char *grid, int i, int N);
 void Construct_grid(parameters *par);
+void Get_DifferentiationMatrices(char *grid, int N, double **D1, double **D2);
 void free_grid(parameters *par);
 double get_Jacobian(parameters par, int iDom, int j1, int j2);
 double get_x_from_chi(double x_boundary, double kappa, double chi);

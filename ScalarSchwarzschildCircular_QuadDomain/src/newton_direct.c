@@ -73,26 +73,21 @@ void Jacobian(parameters par, double *X, double **J)
 //   pure chi1-derivatives (d1, d11, d111, d1111) are non-zero only on the line j2 = k2 of iDom0,
 //   pure chi2-derivatives (d2, d22, d222, d2222) only on the line j1 = k1,
 //   mixed derivatives are outer products D1^(p)[j1][k1] * D2^(q)[j2][k2] over the whole domain iDom0.
-// The 1D differentiation matrices D^(p) are obtained once from Spectral_derivative acting on unit vectors
-// (same operations as in Get_Derivatives). The rows that can be non-zero are: all points of iDom0 and the
+// The 1D differentiation matrices D^(p) are built from the matrices of Construct_grid, with the same
+// products as in Get_Derivatives. The rows that can be non-zero are: all points of iDom0 and the
 // glued edges of its neighbours (interface table Interface_Dom / Interface_Edge). All other entries of J are 0.
 //-----------------------------------------------------------------------------
-static void Get_DiffMatrices_1D(char *grid, int N, double ***D)
-{	// D[p][j][k] = p-th derivative at x_j of the cardinal function of x_k, p = 1..4 (D[0] unused)
-	int j, k, n = N+1;
-	double *e = dvector(0, N), *d1 = dvector(0, N), *d2 = dvector(0, N), *d3 = dvector(0, N), *d4 = dvector(0, N);
-
-	for(k=0; k<n; k++){
-		for(j=0; j<n; j++) e[j] = 0.;
-		e[k] = 1.;
-		Spectral_derivative(grid, e,  d1, d2, N);
-		Spectral_derivative(grid, d2, d3, d4, N);  // 3rd and 4th derivatives as in Get_Derivatives
-		for(j=0; j<n; j++){
-			D[1][j][k] = d1[j]; D[2][j][k] = d2[j]; D[3][j][k] = d3[j]; D[4][j][k] = d4[j];
+static void Get_DiffMatrices_1D(double **Dm1, double **Dm2, int N, double ***D)
+{	// D[p] = p-th derivative matrix, p = 1..4 (D[0] unused), built as in Get_Derivatives:
+	// D[1] = D1, D[2] = D2, D[3] = D1.D2 (d111 = D1 d11), D[4] = D2.D2 (d1111 = D2 d11)
+	int j, k, l, n = N+1;
+	for(j=0; j<n; j++){
+		for(k=0; k<n; k++){
+			double s3 = 0., s4 = 0.;
+			for(l=0; l<n; l++){ s3 += Dm1[j][l]*Dm2[l][k]; s4 += Dm2[j][l]*Dm2[l][k]; }
+			D[1][j][k] = Dm1[j][k]; D[2][j][k] = Dm2[j][k]; D[3][j][k] = s3; D[4][j][k] = s4;
 		}
 	}
-	free_dvector(e, 0, N);   free_dvector(d1, 0, N); free_dvector(d2, 0, N);
-	free_dvector(d3, 0, N);  free_dvector(d4, 0, N);
 }
 //-----------------------------------------------------------------------------
 static void Set_UnitVector_Derivatives(parameters par, derivs_2D DW, double ***D1, double ***D2,
@@ -160,8 +155,8 @@ void Jacobian_Local(parameters par, double *X, double **J)
 			D1[iDom][i] = dmatrix(0, N1, 0, N1);
 			D2[iDom][i] = dmatrix(0, N2, 0, N2);
 		}
-		Get_DiffMatrices_1D(par.grid_1[iDom], N1, D1[iDom]);
-		Get_DiffMatrices_1D(par.grid_2[iDom], N2, D2[iDom]);
+		Get_DiffMatrices_1D(par.D1_chi_1[iDom], par.D2_chi_1[iDom], N1, D1[iDom]);
+		Get_DiffMatrices_1D(par.D1_chi_2[iDom], par.D2_chi_2[iDom], N2, D2[iDom]);
 	}
 
 	// columns of the grid unknowns

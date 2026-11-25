@@ -54,7 +54,99 @@ void Spectral_derivative(char *grid, double *f, double *df, double *d2f, int N){
 }
 
 void Get_Derivatives(parameters par, derivs_2D W)
-{
+{	// Spectral derivatives as matrix-vector products with the 1D differentiation matrices of each domain
+	// (computed once in Construct_grid). Same derivatives, in the same order, as Get_Derivatives_Transforms.
+	double 	*Y, *d1Y, *d2Y, *Z, *d1Z, *d2Z, *A, *d1A, *d2A, *B, *d1B, *d2B, *C, *d1C, *d1D, *d1E;
+	int iDom, iF, j1, j2, N1, N2, n1, n2, N;
+
+	for(iDom=0; iDom<nDom; iDom++){
+		double **D1_1 = par.D1_chi_1[iDom], **D2_1 = par.D2_chi_1[iDom],
+			   **D1_2 = par.D1_chi_2[iDom], **D2_2 = par.D2_chi_2[iDom];
+		N1=par.N1[iDom]; n1=par.n1[iDom];
+		N2=par.N2[iDom]; n2=par.n2[iDom];
+		N = maximum2(N1, N2);
+		Y = dvector(0, N);   d1Y = dvector(0, N);   d2Y = dvector(0, N);
+		Z = dvector(0, N);   d1Z = dvector(0, N);   d2Z = dvector(0, N);
+		A = dvector(0, N);   d1A = dvector(0, N);   d2A = dvector(0, N);
+		B = dvector(0, N);   d1B = dvector(0, N);   d2B = dvector(0, N);
+		C = dvector(0, N);   d1C = dvector(0, N);
+		d1D = dvector(0, N); d1E = dvector(0, N);
+
+		for(iF=0; iF < nFields; iF++){
+
+			// Computing 1st to 4th x1-Derivatives
+			for(j2=0; j2<n2; j2 ++){
+				for(j1=0; j1<n1; j1 ++) Y[j1] = W.d0[Index(par, iDom, iF, j1, j2)];
+				MatVec(D1_1, Y,   d1Y, n1);	MatVec(D2_1, Y,   d2Y, n1);
+				MatVec(D1_1, d2Y, d1A, n1);	MatVec(D2_1, d2Y, d2A, n1);
+				for(j1=0; j1<n1; j1 ++){
+					int k = Index(par, iDom, iF, j1, j2);
+					W.d1[k]    = d1Y[j1];
+					W.d11[k]   = d2Y[j1];
+					W.d111[k]  = d1A[j1];
+					W.d1111[k] = d2A[j1];
+				}
+			}
+			// Computing x2-Derivatives and mixed (x1,x2)-Derivatives
+			for(j1=0; j1<n1; j1 ++){
+				for(j2=0; j2<n2; j2 ++){
+					int k = Index(par, iDom, iF, j1, j2);
+					Y[j2] = W.d0[k];
+					Z[j2] = W.d1[k];
+					A[j2] = W.d11[k];
+					C[j2] = W.d111[k];
+				}
+				MatVec(D1_2, Y,   d1Y, n2);	MatVec(D2_2, Y,   d2Y, n2);
+				MatVec(D1_2, Z,   d1Z, n2);	MatVec(D2_2, Z,   d2Z, n2);
+				MatVec(D1_2, A,   d1A, n2);	MatVec(D2_2, A,   d2A, n2);
+				MatVec(D1_2, d2Y, d1B, n2);	MatVec(D2_2, d2Y, d2B, n2);
+				MatVec(D1_2, C,   d1C, n2);
+				MatVec(D1_2, d2Z, d1D, n2);
+				MatVec(D1_2, d2A, d1E, n2);
+
+				for(j2=0; j2<n2; j2 ++){
+					int k = Index(par, iDom, iF, j1, j2);
+					W.d2[k]     = d1Y[j2];
+					W.d22[k]    = d2Y[j2];
+					W.d12[k]    = d1Z[j2];
+
+					W.d112[k]   = d1A[j2];
+					W.d122[k]   = d2Z[j2];
+					W.d222[k]   = d1B[j2];
+
+					W.d1112[k]  = d1C[j2];
+					W.d1122[k]  = d2A[j2];
+					W.d1222[k]  = d1D[j2];
+					W.d2222[k]  = d2B[j2];
+
+					W.d11222[k] = d1E[j2];
+				}
+			}
+		}
+		free_dvector(Y, 0, N);  free_dvector(d1Y, 0, N); free_dvector(d2Y, 0, N);
+		free_dvector(Z, 0, N);  free_dvector(d1Z, 0, N); free_dvector(d2Z, 0, N);
+		free_dvector(A, 0, N);  free_dvector(d1A, 0, N); free_dvector(d2A, 0, N);
+		free_dvector(B, 0, N);  free_dvector(d1B, 0, N); free_dvector(d2B, 0, N);
+		free_dvector(C, 0, N);  free_dvector(d1C, 0, N);
+		free_dvector(d1D, 0, N); free_dvector(d1E, 0, N);
+	}
+	return;
+}
+// -------------------------------------------------------------------------------
+void MatVec(double **D, double *f, double *df, int n)
+{	// df = D f, n x n
+	int m, j;
+	for(m=0; m<n; m++){
+		double s = 0., *Dm = D[m];
+		for(j=0; j<n; j++) s += Dm[j]*f[j];
+		df[m] = s;
+	}
+}
+// -------------------------------------------------------------------------------
+void Get_Derivatives_Transforms(parameters par, derivs_2D W)
+{	// Original version: Chebyshev transforms (coefficients -> derivative -> collocations) on every grid line.
+	// Not used by the code any more (see Get_Derivatives); kept as reference to check the differentiation matrices.
+
 	double 	*Y, *d1Y, *d2Y, 
 	        *Z, *d1Z, *d2Z,
 			*A, *d1A, *d2A,
