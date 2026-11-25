@@ -34,6 +34,9 @@ void Jacobian_FD(parameters par, double *X, double **J)
 	free_dvector(Fp, 0, Ntotal);
 }
 //-----------------------------------------------------------------------------
+// Reference spectral Jacobian: J_times_DX applied to every unit vector, cost O(n^2 N). Not used by the solvers
+// (they use Jacobian_Local); keep it to check Jacobian_Local whenever field equations, boundary/transition
+// conditions or the interface table change: both must agree to round-off at small N.
 void Jacobian(parameters par, double *X, double **J)
 {
 	int j, l, Ntotal = par.Ntotal, ntotal=Ntotal+1;
@@ -281,8 +284,7 @@ int newton_direct(parameters par, double *X)
 		
 	}
 	// exit(-1);
-	if(JACOBIAN_LOCAL == 1) Jacobian_Local(par, X, J); // O(n * n_Dom)
-	else                    Jacobian(par, X, J);       // O(n^2 N), original
+	Jacobian_Local(par, X, J);
 	// PrintMatrix(par, "Jacobian.txt", J, 0, Ntotal, 0, Ntotal);
 	// exit(-1);
 
@@ -369,7 +371,7 @@ int newton_SVN(parameters par, double *X)
 	b     = dvector(1, ntotal);
 	dx     = dvector(1, ntotal);
 
-	Jacobian(par, X, J);
+	Jacobian_Local(par, X, J);
 	
 	
 	for(i=0; i<=Ntotal; i++){

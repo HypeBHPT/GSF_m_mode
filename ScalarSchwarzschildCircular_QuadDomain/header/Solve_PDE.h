@@ -20,8 +20,6 @@
 #define Newton_stag   1.e-1  // ... or on stagnation, |F| > Newton_stag*|F_prev| (residual floor reached; it grows with N, ~1e-9 at N=30, ~1e-6 at N=80)
 #define Newton_verb   1 
 
-#define JACOBIAN_LOCAL 1 // method 1: 1 = spectral Jacobian assembled locally (Jacobian_Local), 0 = original column-by-column J_times_DX (Jacobian)
-
 #define bicgstab_itmax 200
 #define bicgstab_decr 1.e-3
 #define bicgstab_verb 1
