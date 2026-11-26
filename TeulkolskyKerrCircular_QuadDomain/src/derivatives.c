@@ -53,8 +53,100 @@ void Spectral_derivative(char *grid, double *f, double *df, double *d2f, int N){
   
 }
 
-void Get_Derivatives(parameters par, derivs_2D W)
-{
+void Get_Derivatives(parameters *par, derivs_2D W)
+{	// Spectral derivatives as matrix-vector products with the 1D differentiation matrices of each domain
+	// (computed once in Construct_grid). Same derivatives, in the same order, as Get_Derivatives_Transforms.
+	double 	*Y, *d1Y, *d2Y, *Z, *d1Z, *d2Z, *A, *d1A, *d2A, *B, *d1B, *d2B, *C, *d1C, *d1D, *d1E;
+	int iDom, iF, j1, j2, N1, N2, n1, n2, N;
+
+	for(iDom=0; iDom<nDom; iDom++){
+		double **D1_1 = (*par).D1_chi_1[iDom], **D2_1 = (*par).D2_chi_1[iDom],
+			   **D1_2 = (*par).D1_chi_2[iDom], **D2_2 = (*par).D2_chi_2[iDom];
+		N1=(*par).N1[iDom]; n1=(*par).n1[iDom];
+		N2=(*par).N2[iDom]; n2=(*par).n2[iDom];
+		N = maximum2(N1, N2);
+		Y = dvector(0, N);   d1Y = dvector(0, N);   d2Y = dvector(0, N);
+		Z = dvector(0, N);   d1Z = dvector(0, N);   d2Z = dvector(0, N);
+		A = dvector(0, N);   d1A = dvector(0, N);   d2A = dvector(0, N);
+		B = dvector(0, N);   d1B = dvector(0, N);   d2B = dvector(0, N);
+		C = dvector(0, N);   d1C = dvector(0, N);
+		d1D = dvector(0, N); d1E = dvector(0, N);
+
+		for(iF=0; iF < nFields; iF++){
+
+			// Computing 1st to 4th x1-Derivatives
+			for(j2=0; j2<n2; j2 ++){
+				for(j1=0; j1<n1; j1 ++) Y[j1] = W.d0[Index(par, iDom, iF, j1, j2)];
+				MatVec(D1_1, Y,   d1Y, n1);	MatVec(D2_1, Y,   d2Y, n1);
+				MatVec(D1_1, d2Y, d1A, n1);	MatVec(D2_1, d2Y, d2A, n1);
+				for(j1=0; j1<n1; j1 ++){
+					int k = Index(par, iDom, iF, j1, j2);
+					W.d1[k]    = d1Y[j1];
+					W.d11[k]   = d2Y[j1];
+					W.d111[k]  = d1A[j1];
+					W.d1111[k] = d2A[j1];
+				}
+			}
+			// Computing x2-Derivatives and mixed (x1,x2)-Derivatives
+			for(j1=0; j1<n1; j1 ++){
+				for(j2=0; j2<n2; j2 ++){
+					int k = Index(par, iDom, iF, j1, j2);
+					Y[j2] = W.d0[k];
+					Z[j2] = W.d1[k];
+					A[j2] = W.d11[k];
+					C[j2] = W.d111[k];
+				}
+				MatVec(D1_2, Y,   d1Y, n2);	MatVec(D2_2, Y,   d2Y, n2);
+				MatVec(D1_2, Z,   d1Z, n2);	MatVec(D2_2, Z,   d2Z, n2);
+				MatVec(D1_2, A,   d1A, n2);	MatVec(D2_2, A,   d2A, n2);
+				MatVec(D1_2, d2Y, d1B, n2);	MatVec(D2_2, d2Y, d2B, n2);
+				MatVec(D1_2, C,   d1C, n2);
+				MatVec(D1_2, d2Z, d1D, n2);
+				MatVec(D1_2, d2A, d1E, n2);
+
+				for(j2=0; j2<n2; j2 ++){
+					int k = Index(par, iDom, iF, j1, j2);
+					W.d2[k]     = d1Y[j2];
+					W.d22[k]    = d2Y[j2];
+					W.d12[k]    = d1Z[j2];
+
+					W.d112[k]   = d1A[j2];
+					W.d122[k]   = d2Z[j2];
+					W.d222[k]   = d1B[j2];
+
+					W.d1112[k]  = d1C[j2];
+					W.d1122[k]  = d2A[j2];
+					W.d1222[k]  = d1D[j2];
+					W.d2222[k]  = d2B[j2];
+
+					W.d11222[k] = d1E[j2];
+				}
+			}
+		}
+		free_dvector(Y, 0, N);  free_dvector(d1Y, 0, N); free_dvector(d2Y, 0, N);
+		free_dvector(Z, 0, N);  free_dvector(d1Z, 0, N); free_dvector(d2Z, 0, N);
+		free_dvector(A, 0, N);  free_dvector(d1A, 0, N); free_dvector(d2A, 0, N);
+		free_dvector(B, 0, N);  free_dvector(d1B, 0, N); free_dvector(d2B, 0, N);
+		free_dvector(C, 0, N);  free_dvector(d1C, 0, N);
+		free_dvector(d1D, 0, N); free_dvector(d1E, 0, N);
+	}
+	return;
+}
+// -------------------------------------------------------------------------------
+void MatVec(double **D, double *f, double *df, int n)
+{	// df = D f, n x n
+	int m, j;
+	for(m=0; m<n; m++){
+		double s = 0., *Dm = D[m];
+		for(j=0; j<n; j++) s += Dm[j]*f[j];
+		df[m] = s;
+	}
+}
+// -------------------------------------------------------------------------------
+void Get_Derivatives_Transforms(parameters *par, derivs_2D W)
+{	// Original version: Chebyshev transforms (coefficients -> derivative -> collocations) on every grid line.
+	// Not used by the code any more (see Get_Derivatives); kept as reference to check the differentiation matrices.
+
 	double 	*Y, *d1Y, *d2Y, 
 	        *Z, *d1Z, *d2Z,
 			*A, *d1A, *d2A,
@@ -65,8 +157,8 @@ void Get_Derivatives(parameters par, derivs_2D W)
 	int iDom, iF, j1, j2, N1, N2, n1, n2, N;
 
 	for(iDom=0; iDom<nDom; iDom++){
-		N1=par.N1[iDom]; n1=par.n1[iDom];
-		N2=par.N2[iDom]; n2=par.n2[iDom];
+		N1=(*par).N1[iDom]; n1=(*par).n1[iDom];
+		N2=(*par).N2[iDom]; n2=(*par).n2[iDom];
 		N = maximum2(N1, 2*N2);
 		Y = dvector(0, N);   d1Y = dvector(0, N);   d2Y = dvector(0, N);	
 		Z = dvector(0, N);   d1Z = dvector(0, N);   d2Z = dvector(0, N);
@@ -86,8 +178,8 @@ void Get_Derivatives(parameters par, derivs_2D W)
 					int k = Index(par, iDom, iF, j1, j2);
 					Y[j1] = W.d0[k];
 				}
-				Spectral_derivative(par.grid_1[iDom], Y, d1Y, d2Y, N1);
-				Spectral_derivative(par.grid_1[iDom], d2Y, d1A, d2A, N1);		
+				Spectral_derivative((*par).grid_1[iDom], Y, d1Y, d2Y, N1);
+				Spectral_derivative((*par).grid_1[iDom], d2Y, d1A, d2A, N1);		
 		
 				for(j1=0; j1<n1; j1 ++){
 					int k = Index(par, iDom, iF, j1, j2);
@@ -106,13 +198,13 @@ void Get_Derivatives(parameters par, derivs_2D W)
 					A[j2] =   W.d11[k];
 					C[j2] =   W.d111[k];
 				}
-				Spectral_derivative(par.grid_2[iDom], Y, d1Y, d2Y, N2);
-				Spectral_derivative(par.grid_2[iDom], Z, d1Z, d2Z, N2);
-				Spectral_derivative(par.grid_2[iDom], A, d1A, d2A, N2);
-				Spectral_derivative(par.grid_2[iDom], d2Y, d1B, d2B, N2);
-				Spectral_derivative(par.grid_2[iDom], C, d1C, d2C, N2);
-				Spectral_derivative(par.grid_2[iDom], d2Z, d1D, d2D, N2);
-				Spectral_derivative(par.grid_2[iDom], d2A, d1E, d2E, N2);
+				Spectral_derivative((*par).grid_2[iDom], Y, d1Y, d2Y, N2);
+				Spectral_derivative((*par).grid_2[iDom], Z, d1Z, d2Z, N2);
+				Spectral_derivative((*par).grid_2[iDom], A, d1A, d2A, N2);
+				Spectral_derivative((*par).grid_2[iDom], d2Y, d1B, d2B, N2);
+				Spectral_derivative((*par).grid_2[iDom], C, d1C, d2C, N2);
+				Spectral_derivative((*par).grid_2[iDom], d2Z, d1D, d2D, N2);
+				Spectral_derivative((*par).grid_2[iDom], d2A, d1E, d2E, N2);
 
 				for(j2=0; j2<n2; j2 ++){
 					int k = Index(par, iDom, iF, j1, j2);
@@ -146,14 +238,14 @@ void Get_Derivatives(parameters par, derivs_2D W)
 	return;  
 }
 // -------------------------------------------------------------------------------
-void Get_DerivativesFinDif(parameters par, derivs_2D v)
+void Get_DerivativesFinDif(parameters *par, derivs_2D v)
 {
 	int n1, n2;
 	    
 
 	int i, j,i_field, idom;	 
 	for(idom=0;idom<nDom; idom++){
-		n1=par.n1[idom]; n2=par.n2[idom];
+		n1=(*par).n1[idom]; n2=(*par).n2[idom];
 		for(i_field=0; i_field<nFields; i_field++)
 			for(j=0; j<n2; j++)
 				for(i=0; i < n1; i++)
@@ -162,9 +254,9 @@ void Get_DerivativesFinDif(parameters par, derivs_2D v)
 	}
 }
 // -------------------------------------------------------------------------------
-void Get_DerivativesFinDif_grid(parameters par, int i, int j, int i_field, int idom, derivs_2D v)
+void Get_DerivativesFinDif_grid(parameters *par, int i, int j, int i_field, int idom, derivs_2D v)
 {
-	int N1=par.N1[idom], N2=par.N2[idom]; 
+	int N1=(*par).N1[idom], N2=(*par).N2[idom]; 
 
 	  	// Calculation of Derivatives w.r.t. x1-Direction (here called direction a)  (Finite Dif)
 		int indx  = Index(par, idom, i_field, i, j),
@@ -234,11 +326,11 @@ void Get_DerivativesFinDif_grid(parameters par, int i, int j, int i_field, int i
 		       dab, d2ab, d2ba, d2a2b;
 		
 		// Calculation of Derivatives w.r.t. x1-Direction (here called direction a)  (Finite Dif)
-		ha =get_AngleIncrement(par.grid_1[idom], N1); 
+		ha =get_AngleIncrement((*par).grid_1[idom], N1); 
 		ha_2=sqr(ha); 
 		ha_4 = sqr(ha_2);
 		
-		ca=get_grid(par.grid_1[idom], i, N1); 
+		ca=get_grid((*par).grid_1[idom], i, N1); 
 		ca2=sqr(ca); 
 		// ca3=ca*ca2; 
 		sa=sqrt(1.-ca2); 
@@ -262,7 +354,7 @@ void Get_DerivativesFinDif_grid(parameters par, int i, int j, int i_field, int i
 		d4a=((7./240)*v.d0[indx_a_M4]-(2./5)*v.d0[indx_a_M3] + (169./60)*v.d0[indx_a_M2] - (122./15)*v.d0[indx_a_M1] + (91./8)*v.d0[indx] - (122./15)*v.d0[indx_a_P1] + (169./60)*v.d0[indx_a_P2] - (2./5)*v.d0[indx_a_P3]+(7./240)*v.d0[indx_a_P4])/(ha_4);
 		}
 		
-		if(strcmp( par.grid_1[idom],"Fourier" ) ==0){
+		if(strcmp( (*par).grid_1[idom],"Fourier" ) ==0){
 		    v.d1[indx]=da;
 		    v.d11[indx]=d2a;
 		}
@@ -279,11 +371,11 @@ void Get_DerivativesFinDif_grid(parameters par, int i, int j, int i_field, int i
 		}
 		
 		// Calculation of Derivatives w.r.t. x2-Direction (here called direction b) (Finite Dif)
-		hb=get_AngleIncrement(par.grid_2[idom], N2); 
+		hb=get_AngleIncrement((*par).grid_2[idom], N2); 
 		hb_2=sqr(hb); 
 		hb_4=sqr(hb_2);
 		
-		cb=get_grid(par.grid_2[idom], j, N2); 
+		cb=get_grid((*par).grid_2[idom], j, N2); 
 		cb2=sqr(cb); 
 		// cb3=cb*cb2; 
 		sb=sqrt(1.-cb2); 
@@ -308,7 +400,7 @@ void Get_DerivativesFinDif_grid(parameters par, int i, int j, int i_field, int i
 		d4b=((7./240)*v.d0[indx_b_M4]-(2./5)*v.d0[indx_b_M3] + (169./60)*v.d0[indx_b_M2] - (122./15)*v.d0[indx_b_M1] + (91./8)*v.d0[indx] - (122./15)*v.d0[indx_b_P1] + (169./60)*v.d0[indx_b_P2] - (2./5)*v.d0[indx_b_P3]+(7./240)*v.d0[indx_b_P4])/(hb_4);
 		}
 		
-		if(strcmp( par.grid_2[idom],"Fourier" ) ==0){
+		if(strcmp( (*par).grid_2[idom],"Fourier" ) ==0){
 		    v.d2[indx]=db;
 		    v.d22[indx]=d2b;
 		}
@@ -423,8 +515,8 @@ void Get_DerivativesFinDif_grid(parameters par, int i, int j, int i_field, int i
 
 		}
 		
-		if(strcmp( par.grid_1[idom],"Fourier" ) ==0){		  
-		    if(strcmp( par.grid_2[idom],"Fourier" ) ==0){
+		if(strcmp( (*par).grid_1[idom],"Fourier" ) ==0){		  
+		    if(strcmp( (*par).grid_2[idom],"Fourier" ) ==0){
 		      v.d12[indx]=dab;
 		    }
 		    else{
@@ -436,9 +528,9 @@ void Get_DerivativesFinDif_grid(parameters par, int i, int j, int i_field, int i
 		      }
 		    }
 		}
-		else if(strcmp( par.grid_2[idom],"Fourier" ) ==0){
+		else if(strcmp( (*par).grid_2[idom],"Fourier" ) ==0){
 		  
-		    if(strcmp( par.grid_1[idom],"Fourier" ) ==0){
+		    if(strcmp( (*par).grid_1[idom],"Fourier" ) ==0){
 		      v.d12[indx]=dab;
 		    }
 		    else{

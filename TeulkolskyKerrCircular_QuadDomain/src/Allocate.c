@@ -74,3 +74,27 @@ void free_derivs_2D(derivs_2D *v, int n)
 
 	free_dvector((*v).d11222, 0, n-1);
 }
+//-------------------------------------------------------------------------------
+void fill0_derivs_2D_atIndex(derivs_2D v, int indx)
+{	// Sets to zero only the entry indx (avoids O(n) resets inside loops over grid points)
+	v.d0[indx]  = 0.;
+	v.d1[indx]  = 0.;
+	v.d2[indx]  = 0.;
+
+	v.d11[indx] = 0.;
+	v.d22[indx] = 0.;
+	v.d12[indx] = 0.;
+
+	v.d111[indx] = 0.;
+	v.d112[indx] = 0.;
+	v.d122[indx] = 0.;
+	v.d222[indx] = 0.;
+
+	v.d1111[indx] = 0.;
+	v.d1112[indx] = 0.;
+	v.d1122[indx] = 0.;
+	v.d1222[indx] = 0.;
+	v.d2222[indx] = 0.;
+
+	v.d11222[indx] = 0.;
+}

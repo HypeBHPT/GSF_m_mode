@@ -1,6 +1,6 @@
 #include "Solve_PDE.h"
 //-------------------------------------------------------------------------------
-void get_ComplexField(parameters par, int indx_Re, int indx_Im, derivs_2D W , complex_derivs_2D *z){
+void get_ComplexField(parameters *par, int indx_Re, int indx_Im, derivs_2D W , complex_derivs_2D *z){
 
 	(*z).d0 = W.d0[indx_Re] +I*W.d0[indx_Im];
 	(*z).d1 = W.d1[indx_Re] +I*W.d1[indx_Im];
@@ -12,7 +12,7 @@ void get_ComplexField(parameters par, int indx_Re, int indx_Im, derivs_2D W , co
 	return;
 }
 //-------------------------------------------------------------------------------
-void FieldEquations(parameters par, derivs_2D W, double *Xpar, int iDom, int j1, int j2, double *F){
+void FieldEquations(parameters *par, derivs_2D W, double *Xpar, int iDom, int j1, int j2, double *F){
   complex_derivs_2D phiE, phiO;
   double complex A_phiE, A_phiO, S_E, S_O;
 	int indx_Re_phiE = Index(par, iDom, 0, j1, j2),
@@ -26,11 +26,11 @@ void FieldEquations(parameters par, derivs_2D W, double *Xpar, int iDom, int j1,
 	A_phiE = Diff_OperatorE(par, phiE, phiO, iDom, j1, j2);
     A_phiO = Diff_OperatorO(par, phiE, phiO, iDom, j1, j2);
 
-	if(par.TEST_Func_FLAG==0)
+	if((*par).TEST_Func_FLAG==0)
 		HyperboloidalEffectiveSource(par, iDom, j1, j2, &S_E, &S_O);
 	else{
-		double chi_1 = par.grid_chi_1[iDom][j1],
-			   chi_2 = par.grid_chi_2[iDom][j2];
+		double chi_1 = (*par).grid_chi_1[iDom][j1],
+			   chi_2 = (*par).grid_chi_2[iDom][j2];
 		
 		func_derivs_2D sigma,y;
 		get_sigma(par, iDom, chi_1, chi_2, &sigma);			
@@ -49,7 +49,7 @@ void FieldEquations(parameters par, derivs_2D W, double *Xpar, int iDom, int j1,
 	return;
 }
 // -------------------------------------------------------------------------------
-void LinearFieldEquations(parameters par, derivs_2D W, derivs_2D DW, double *Xpar, double *DXpar, int iDom, int j1, int j2, double *J){
+void LinearFieldEquations(parameters *par, derivs_2D W, derivs_2D DW, double *Xpar, double *DXpar, int iDom, int j1, int j2, double *J){
  complex_derivs_2D DphiE, DphiO;
   double complex A_DphiE, A_DphiO;
 	int indx_Re_phiE = Index(par, iDom, 0, j1, j2),
@@ -75,10 +75,10 @@ void LinearFieldEquations(parameters par, derivs_2D W, derivs_2D DW, double *Xpa
 }
 // -------------------------------------------------------------------------------	
 // -------------------------------------------------------------------------------	
-void BoundaryCondition(parameters par, derivs_2D W, double *Xpar, int iDom, int j1, int j2, double *F){
+void BoundaryCondition(parameters *par, derivs_2D W, double *Xpar, int iDom, int j1, int j2, double *F){
 	// FieldEquations(par, W, Xpar, iDom, j1, j2, F);
 	// return;
-	if(par.rho_min!=0){
+	if((*par).rho_min!=0){
 		FieldEquations(par, W, Xpar, iDom, j1, j2, F);
 		return;
 	}
@@ -98,18 +98,18 @@ void BoundaryCondition(parameters par, derivs_2D W, double *Xpar, int iDom, int 
 	
 	switch(iDom){
 		case 0: //Dom Scri
-			if(iDom!=par.Dom_scri){
-				fprintf(stderr, "Error in BoundaryCondition: idom = %d dom_scri=%d\n", iDom, par.Dom_scri);
+			if(iDom!=(*par).Dom_scri){
+				fprintf(stderr, "Error in BoundaryCondition: idom = %d dom_scri=%d\n", iDom, (*par).Dom_scri);
 				exit(-1);
 			}
-			if( j1 == par.N1[iDom] && j2 == par.N2[iDom] ){
+			if( j1 == (*par).N1[iDom] && j2 == (*par).N2[iDom] ){
 				FieldEquations(par, W, Xpar, iDom, j1, j2, F);
 				// int indx_Re_O=Index(par, iDom, 0, j1, j2),
 				// 	indx_Im_O=Index(par, iDom, 1, j1, j2);
 
 				// 	func_derivs_2D sigma, y;
-				// 	double chi_1 = par.grid_chi_1[iDom][j1],
-				// 		   chi_2 = par.grid_chi_2[iDom][j2];
+				// 	double chi_1 = (*par).grid_chi_1[iDom][j1],
+				// 		   chi_2 = (*par).grid_chi_2[iDom][j2];
 
 				// 	get_sigma(par, iDom, chi_1, chi_2, &sigma);
 				// 	get_y(par, iDom, chi_1, chi_2, &y);	
@@ -120,7 +120,7 @@ void BoundaryCondition(parameters par, derivs_2D W, double *Xpar, int iDom, int 
 				// 	F[1]=W.d0[indx_Im_O] - cimag(f_Odd.d0);
 			}
 			else if(j1 == 0)
-				FieldDerivativeJumpEquations_Boundary_chi1(par, W, Xpar, par.Dom_scri, par.Dom_bulk, 0, par.N1[par.Dom_bulk], j2, F);
+				FieldDerivativeJumpEquations_Boundary_chi1(par, W, Xpar, (*par).Dom_scri, (*par).Dom_bulk, 0, (*par).N1[(*par).Dom_bulk], j2, F);
 			else 
 				FieldEquations(par, W, Xpar, iDom, j1, j2, F);
 
@@ -128,16 +128,16 @@ void BoundaryCondition(parameters par, derivs_2D W, double *Xpar, int iDom, int 
 		break;	
 
 		case 1: //Dom Bulk
-			if(iDom!=par.Dom_bulk){
-				fprintf(stderr, "Error in LinearBoundaryCondition: idom = %d dom_bulk=%d\n", iDom, par.Dom_bulk);
+			if(iDom!=(*par).Dom_bulk){
+				fprintf(stderr, "Error in LinearBoundaryCondition: idom = %d dom_bulk=%d\n", iDom, (*par).Dom_bulk);
 				exit(-1);
 			}
-			if(j2 == par.N2[iDom])
-				FieldDerivativeJumpEquations_Boundary_chi2(par, W, Xpar, par.Dom_bulk, par.Dom_ptcl, j1, par.N2[iDom], 0, F);
+			if(j2 == (*par).N2[iDom])
+				FieldDerivativeJumpEquations_Boundary_chi2(par, W, Xpar, (*par).Dom_bulk, (*par).Dom_ptcl, j1, (*par).N2[iDom], 0, F);
 			else if(j1 == 0)
-				FieldDerivativeJumpEquations_Boundary_chi1(par, W, Xpar, par.Dom_bulk, par.Dom_hrzn, 0, par.N1[par.Dom_hrzn],j2, F);
-			else if(j1 == par.N1[iDom])
-		 		FieldJumpEquations_Boundary_chi1(par, W, Xpar, par.Dom_bulk, par.Dom_scri, par.N1[iDom], 0, j2, F);
+				FieldDerivativeJumpEquations_Boundary_chi1(par, W, Xpar, (*par).Dom_bulk, (*par).Dom_hrzn, 0, (*par).N1[(*par).Dom_hrzn],j2, F);
+			else if(j1 == (*par).N1[iDom])
+		 		FieldJumpEquations_Boundary_chi1(par, W, Xpar, (*par).Dom_bulk, (*par).Dom_scri, (*par).N1[iDom], 0, j2, F);
 		 	
 		 	else 
 				FieldEquations(par, W, Xpar, iDom, j1, j2, F);
@@ -145,25 +145,25 @@ void BoundaryCondition(parameters par, derivs_2D W, double *Xpar, int iDom, int 
 		break;
 
 		case 2: //Dom Particle
-			if(iDom!=par.Dom_ptcl){
-				fprintf(stderr, "Error in LinearBoundaryCondition: idom = %d dom_particle=%d\n", iDom, par.Dom_ptcl);
+			if(iDom!=(*par).Dom_ptcl){
+				fprintf(stderr, "Error in LinearBoundaryCondition: idom = %d dom_particle=%d\n", iDom, (*par).Dom_ptcl);
 				exit(-1);
 			}
 
 			if(j2 == 0)
-				FieldJumpEquations_Boundary_chi2(par, W, Xpar, par.Dom_ptcl, par.Dom_bulk, j1, 0, par.N2[par.Dom_bulk],F);
+				FieldJumpEquations_Boundary_chi2(par, W, Xpar, (*par).Dom_ptcl, (*par).Dom_bulk, j1, 0, (*par).N2[(*par).Dom_bulk],F);
 			else	
 				FieldEquations(par, W, Xpar, iDom, j1, j2, F);
 		break;
 			printf("In BoundaryCondition dom %d\n", iDom); 	exit(-1);
 		case 3: //Dom Horizon
-			if(iDom!=par.Dom_hrzn){
-				fprintf(stderr, "Error in LinearBoundaryCondition: idom = %d dom_horizon=%d\n", iDom, par.Dom_hrzn);
+			if(iDom!=(*par).Dom_hrzn){
+				fprintf(stderr, "Error in LinearBoundaryCondition: idom = %d dom_horizon=%d\n", iDom, (*par).Dom_hrzn);
 				exit(-1);
 			}
 			
-			if(j1 == par.N1[iDom])
-				FieldJumpEquations_Boundary_chi1(par, W, Xpar, par.Dom_hrzn, par.Dom_bulk, par.N1[iDom], 0, j2, F);
+			if(j1 == (*par).N1[iDom])
+				FieldJumpEquations_Boundary_chi1(par, W, Xpar, (*par).Dom_hrzn, (*par).Dom_bulk, (*par).N1[iDom], 0, j2, F);
 			else 
 				FieldEquations(par, W, Xpar, iDom, j1, j2, F);
 		break;
@@ -177,10 +177,10 @@ void BoundaryCondition(parameters par, derivs_2D W, double *Xpar, int iDom, int 
 	return;
 }
 // -------------------------------------------------------------------------------	
-void LinearBoundaryCondition(parameters par, derivs_2D W, derivs_2D DW, double *Xpar, double *DXpar, int iDom, int j1, int j2, double *J){
+void LinearBoundaryCondition(parameters *par, derivs_2D W, derivs_2D DW, double *Xpar, double *DXpar, int iDom, int j1, int j2, double *J){
 	// LinearFieldEquations(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);
 	// return;
-	if(par.rho_min!=0){
+	if((*par).rho_min!=0){
 		LinearFieldEquations(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);
 		return;
 	}
@@ -196,12 +196,12 @@ void LinearBoundaryCondition(parameters par, derivs_2D W, derivs_2D DW, double *
 
 	switch(iDom){
 		case 0: //Dom Scri
-			if(iDom!=par.Dom_scri){
-				fprintf(stderr, "Error in LinearBoundaryCondition: idom = %d dom_scri=%d\n", iDom, par.Dom_scri);
+			if(iDom!=(*par).Dom_scri){
+				fprintf(stderr, "Error in LinearBoundaryCondition: idom = %d dom_scri=%d\n", iDom, (*par).Dom_scri);
 				exit(-1);
 			}
 
-			if( j1 == par.N1[iDom] && j2 == par.N2[iDom] ){
+			if( j1 == (*par).N1[iDom] && j2 == (*par).N2[iDom] ){
 				LinearFieldEquations(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);
 				// int indx_Re_O=Index(par, iDom, 0, j1, j2),
 				// 	indx_Im_O=Index(par, iDom, 1, j1, j2);
@@ -210,46 +210,46 @@ void LinearBoundaryCondition(parameters par, derivs_2D W, derivs_2D DW, double *
 				// 	J[1]=DW.d0[indx_Im_O];
 			}
 			else if(j1 == 0)
-				LinearFieldDerivativeJumpEquations_Boundary_chi1(par, W, DW, Xpar, DXpar, par.Dom_scri, par.Dom_bulk, 0, par.N1[par.Dom_bulk], j2, J);
+				LinearFieldDerivativeJumpEquations_Boundary_chi1(par, W, DW, Xpar, DXpar, (*par).Dom_scri, (*par).Dom_bulk, 0, (*par).N1[(*par).Dom_bulk], j2, J);
 			else 
 				LinearFieldEquations(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);
 		break;
 
 		case 1: //Dom Bulk
-			if(iDom!=par.Dom_bulk){
-				fprintf(stderr, "Error in LinearBoundaryCondition: idom = %d dom_bulk=%d\n", iDom, par.Dom_bulk);
+			if(iDom!=(*par).Dom_bulk){
+				fprintf(stderr, "Error in LinearBoundaryCondition: idom = %d dom_bulk=%d\n", iDom, (*par).Dom_bulk);
 				exit(-1);
 			}
-			if(j2 == par.N2[iDom])
-				LinearFieldDerivativeJumpEquations_Boundary_chi2(par, W, DW, Xpar, DXpar, par.Dom_bulk, par.Dom_ptcl, j1, par.N2[iDom], 0, J);	
+			if(j2 == (*par).N2[iDom])
+				LinearFieldDerivativeJumpEquations_Boundary_chi2(par, W, DW, Xpar, DXpar, (*par).Dom_bulk, (*par).Dom_ptcl, j1, (*par).N2[iDom], 0, J);	
 			else if(j1 == 0)
-				LinearFieldDerivativeJumpEquations_Boundary_chi1(par, W, DW, Xpar, DXpar, par.Dom_bulk, par.Dom_hrzn, 0, par.N1[par.Dom_hrzn], j2, J);
-		 	else if(j1 == par.N1[iDom])
-				LinearFieldJumpEquations_Boundary_chi1(par, W, DW, Xpar, DXpar, par.Dom_bulk, par.Dom_scri, par.N1[iDom], 0, j2, J);		
+				LinearFieldDerivativeJumpEquations_Boundary_chi1(par, W, DW, Xpar, DXpar, (*par).Dom_bulk, (*par).Dom_hrzn, 0, (*par).N1[(*par).Dom_hrzn], j2, J);
+		 	else if(j1 == (*par).N1[iDom])
+				LinearFieldJumpEquations_Boundary_chi1(par, W, DW, Xpar, DXpar, (*par).Dom_bulk, (*par).Dom_scri, (*par).N1[iDom], 0, j2, J);		
 		  		
 		  else 
 				LinearFieldEquations(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);					
 		break;
 
 		case 2: //Dom Particle
-			if(iDom!=par.Dom_ptcl){
-				fprintf(stderr, "Error in LinearBoundaryCondition: idom = %d dom_particle=%d\n", iDom, par.Dom_ptcl);
+			if(iDom!=(*par).Dom_ptcl){
+				fprintf(stderr, "Error in LinearBoundaryCondition: idom = %d dom_particle=%d\n", iDom, (*par).Dom_ptcl);
 				exit(-1);
 			}
 
 			if(j2 == 0)
-				LinearFieldJumpEquations_Boundary_chi2(par, W, DW, Xpar, DXpar, par.Dom_ptcl, par.Dom_bulk, j1, 0, par.N2[par.Dom_bulk], J);
+				LinearFieldJumpEquations_Boundary_chi2(par, W, DW, Xpar, DXpar, (*par).Dom_ptcl, (*par).Dom_bulk, j1, 0, (*par).N2[(*par).Dom_bulk], J);
 			else 
 				LinearFieldEquations(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);
 		break;
 
 		case 3: //Dom Horizon
-			if(iDom!=par.Dom_hrzn){
-				fprintf(stderr, "Error in LinearBoundaryCondition: idom = %d dom_horizon=%d\n", iDom, par.Dom_hrzn);
+			if(iDom!=(*par).Dom_hrzn){
+				fprintf(stderr, "Error in LinearBoundaryCondition: idom = %d dom_horizon=%d\n", iDom, (*par).Dom_hrzn);
 				exit(-1);
 			}
-			if(j1 == par.N1[iDom])
-				LinearFieldJumpEquations_Boundary_chi1(par, W, DW, Xpar, DXpar, par.Dom_hrzn, par.Dom_bulk, par.N1[iDom], 0, j2, J);
+			if(j1 == (*par).N1[iDom])
+				LinearFieldJumpEquations_Boundary_chi1(par, W, DW, Xpar, DXpar, (*par).Dom_hrzn, (*par).Dom_bulk, (*par).N1[iDom], 0, j2, J);
 			else 
 				LinearFieldEquations(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);
 		break;
@@ -264,7 +264,7 @@ void LinearBoundaryCondition(parameters par, derivs_2D W, derivs_2D DW, double *
 	
 }
 //---------------------------------------------------------------------------
-void FieldJumpEquations_Boundary_chi1(parameters par, derivs_2D W, double *Xpar, int iDom_a, int iDom_b, int j1_a, int j1_b, int j2, double *F){
+void FieldJumpEquations_Boundary_chi1(parameters *par, derivs_2D W, double *Xpar, int iDom_a, int iDom_b, int j1_a, int j1_b, int j2, double *F){
 	int iF;
 
 	for(iF=0; iF<nFields; iF++){
@@ -276,7 +276,7 @@ void FieldJumpEquations_Boundary_chi1(parameters par, derivs_2D W, double *Xpar,
 	return;
 }
 //---------------------------------------------------------------------------
-void LinearFieldJumpEquations_Boundary_chi1(parameters par, derivs_2D W, derivs_2D DW, double *Xpar, double *DXpar, int iDom_a, int iDom_b, int j1_a, int j1_b, int j2, double *J){
+void LinearFieldJumpEquations_Boundary_chi1(parameters *par, derivs_2D W, derivs_2D DW, double *Xpar, double *DXpar, int iDom_a, int iDom_b, int j1_a, int j1_b, int j2, double *J){
 	int iF;
 
 	for(iF=0; iF<nFields; iF++){
@@ -288,14 +288,14 @@ void LinearFieldJumpEquations_Boundary_chi1(parameters par, derivs_2D W, derivs_
 	return;
 }
 //---------------------------------------------------------------------------
-void FieldDerivativeJumpEquations_Boundary_chi1(parameters par, derivs_2D W, double *Xpar, int iDom_a, int iDom_b, int j1_a, int j1_b, int j2, double *F){
+void FieldDerivativeJumpEquations_Boundary_chi1(parameters *par, derivs_2D W, double *Xpar, int iDom_a, int iDom_b, int j1_a, int j1_b, int j2, double *F){
 	int iF;
 	complex_derivs_2D U_a, U_b;
 
-	double chi_1_Dom_a = par.grid_chi_1[iDom_a][j1_a],
-				 chi_2_Dom_a = par.grid_chi_2[iDom_a][j2],
-				 chi_1_Dom_b = par.grid_chi_1[iDom_b][j1_b],
-				 chi_2_Dom_b = par.grid_chi_2[iDom_b][j2];
+	double chi_1_Dom_a = (*par).grid_chi_1[iDom_a][j1_a],
+				 chi_2_Dom_a = (*par).grid_chi_2[iDom_a][j2],
+				 chi_1_Dom_b = (*par).grid_chi_1[iDom_b][j1_b],
+				 chi_2_Dom_b = (*par).grid_chi_2[iDom_b][j2];
 
 	for(iF=0; iF<nFields; iF++){
 		int indx_a = Index(par, iDom_a, iF, j1_a, j2),
@@ -312,14 +312,14 @@ void FieldDerivativeJumpEquations_Boundary_chi1(parameters par, derivs_2D W, dou
 	return;
 }
 //---------------------------------------------------------------------------
-void LinearFieldDerivativeJumpEquations_Boundary_chi1(parameters par, derivs_2D W, derivs_2D DW, double *Xpar, double *DXpar, int iDom_a, int iDom_b, int j1_a, int j1_b, int j2, double *J){
+void LinearFieldDerivativeJumpEquations_Boundary_chi1(parameters *par, derivs_2D W, derivs_2D DW, double *Xpar, double *DXpar, int iDom_a, int iDom_b, int j1_a, int j1_b, int j2, double *J){
 	int iF;
 	complex_derivs_2D DU_a, DU_b;
 
-	double chi_1_Dom_a = par.grid_chi_1[iDom_a][j1_a],
-				 chi_2_Dom_a = par.grid_chi_2[iDom_a][j2],
-				 chi_1_Dom_b = par.grid_chi_1[iDom_b][j1_b],
-				 chi_2_Dom_b = par.grid_chi_2[iDom_b][j2];
+	double chi_1_Dom_a = (*par).grid_chi_1[iDom_a][j1_a],
+				 chi_2_Dom_a = (*par).grid_chi_2[iDom_a][j2],
+				 chi_1_Dom_b = (*par).grid_chi_1[iDom_b][j1_b],
+				 chi_2_Dom_b = (*par).grid_chi_2[iDom_b][j2];
 
 	for(iF=0; iF<nFields; iF++){
 		int indx_a = Index(par, iDom_a, iF, j1_a, j2),
@@ -335,14 +335,14 @@ void LinearFieldDerivativeJumpEquations_Boundary_chi1(parameters par, derivs_2D 
 	return;
 }
 //---------------------------------------------------------------------------
-void FieldJumpEquations_Boundary_chi2(parameters par, derivs_2D W, double *Xpar, int iDom_a, int iDom_b, int j1, int j2_a, int j2_b, double *F){
-	if(iDom_a !=par.Dom_ptcl){
-		fprintf(stderr, "Error in function FieldJumpEquations_Boundary_chi2: dom_a = %d does not coincide with particle domain = %d\n", iDom_a, par.Dom_ptcl);
+void FieldJumpEquations_Boundary_chi2(parameters *par, derivs_2D W, double *Xpar, int iDom_a, int iDom_b, int j1, int j2_a, int j2_b, double *F){
+	if(iDom_a !=(*par).Dom_ptcl){
+		fprintf(stderr, "Error in function FieldJumpEquations_Boundary_chi2: dom_a = %d does not coincide with particle domain = %d\n", iDom_a, (*par).Dom_ptcl);
 		exit(-1);
 	}
 	
 	int iF;
-	double chi_1_prtcl = par.grid_chi_1[par.Dom_ptcl][j1], jump;
+	double chi_1_prtcl = (*par).grid_chi_1[(*par).Dom_ptcl][j1], jump;
 	complex_derivs_2D U_a, U_b;
 	complex_sigma_derivs phi_Res, phi_Ret;
 
@@ -356,15 +356,15 @@ void FieldJumpEquations_Boundary_chi2(parameters par, derivs_2D W, double *Xpar,
 		get_ComplexField(par, indx_b, indx_b, W , &U_b);
 		get_PhysDerv_from_SpecDerv_complex(par, iDom_b, j1, j2_b, U_b, &phi_Ret);
 
-		if(par.TEST_Func_FLAG==0){
+		if((*par).TEST_Func_FLAG==0){
 			double phiP;
 			if(iF<2){
-			phiP = iF%2==0? Clenshaw_Chebyshev(par.Re_E_cheb_phi_Punc, par.N1_PuncSeff, chi_1_prtcl):
-							Clenshaw_Chebyshev(par.Im_E_cheb_phi_Punc, par.N1_PuncSeff, chi_1_prtcl);
+			phiP = iF%2==0? Clenshaw_Chebyshev((*par).Re_E_cheb_phi_Punc, (*par).N1_PuncSeff, chi_1_prtcl):
+							Clenshaw_Chebyshev((*par).Im_E_cheb_phi_Punc, (*par).N1_PuncSeff, chi_1_prtcl);
 			}
 			else{
-				phiP = iF%2==0? Clenshaw_Chebyshev(par.Re_O_cheb_phi_Punc, par.N1_PuncSeff, chi_1_prtcl):
-								Clenshaw_Chebyshev(par.Im_O_cheb_phi_Punc, par.N1_PuncSeff, chi_1_prtcl);
+				phiP = iF%2==0? Clenshaw_Chebyshev((*par).Re_O_cheb_phi_Punc, (*par).N1_PuncSeff, chi_1_prtcl):
+								Clenshaw_Chebyshev((*par).Im_O_cheb_phi_Punc, (*par).N1_PuncSeff, chi_1_prtcl);
 			}
 						
 			jump = -phiP;			
@@ -379,7 +379,7 @@ void FieldJumpEquations_Boundary_chi2(parameters par, derivs_2D W, double *Xpar,
 	return;
 }
 //---------------------------------------------------------------------------
-void LinearFieldJumpEquations_Boundary_chi2(parameters par, derivs_2D W, derivs_2D DW, double *Xpar, double *DXpar, int iDom_a, int iDom_b, int j1, int j2_a, int j2_b, double *J){
+void LinearFieldJumpEquations_Boundary_chi2(parameters *par, derivs_2D W, derivs_2D DW, double *Xpar, double *DXpar, int iDom_a, int iDom_b, int j1, int j2_a, int j2_b, double *J){
 	int iF;
 	complex_derivs_2D DU_a, DU_b;
 	complex_sigma_derivs Dphi_Res, Dphi_Ret;
@@ -399,22 +399,22 @@ void LinearFieldJumpEquations_Boundary_chi2(parameters par, derivs_2D W, derivs_
 	// return;
 }
 //---------------------------------------------------------------------------
-void FieldDerivativeJumpEquations_Boundary_chi2(parameters par, derivs_2D W, double *Xpar, int iDom_a, int iDom_b, int j1, int j2_a, int j2_b, double *F){
-	if(iDom_b !=par.Dom_ptcl){
-		fprintf(stderr, "Error in function FieldDerivativeJumpEquations_Boundary_chi2: dom_a = %d does not coincide with particle domain = %d\n", iDom_a, par.Dom_ptcl);
+void FieldDerivativeJumpEquations_Boundary_chi2(parameters *par, derivs_2D W, double *Xpar, int iDom_a, int iDom_b, int j1, int j2_a, int j2_b, double *F){
+	if(iDom_b !=(*par).Dom_ptcl){
+		fprintf(stderr, "Error in function FieldDerivativeJumpEquations_Boundary_chi2: dom_a = %d does not coincide with particle domain = %d\n", iDom_a, (*par).Dom_ptcl);
 		exit(-1);
 	}
 	
 	int iF;
 
 	complex_derivs_2D U_a, U_b;
-	double chi_1_prtcl = par.grid_chi_1[par.Dom_ptcl][j1];
+	double chi_1_prtcl = (*par).grid_chi_1[(*par).Dom_ptcl][j1];
 	complex_sigma_derivs phi_Res, phi_Ret;
 
-	double chi_1_Dom_a = par.grid_chi_1[iDom_a][j1],
-		   chi_2_Dom_a = par.grid_chi_2[iDom_a][j2_a],
-		   chi_1_Dom_b = par.grid_chi_1[iDom_b][j1],
-		   chi_2_Dom_b = par.grid_chi_2[iDom_b][j2_b];
+	double chi_1_Dom_a = (*par).grid_chi_1[iDom_a][j1],
+		   chi_2_Dom_a = (*par).grid_chi_2[iDom_a][j2_a],
+		   chi_1_Dom_b = (*par).grid_chi_1[iDom_b][j1],
+		   chi_2_Dom_b = (*par).grid_chi_2[iDom_b][j2_b];
 	
 	double phiP_dsigma, phiP_dy, NormalDerv_phi_P, NormalDerv_phi_Res, NormalDerv_phi_Ret,
 		   fac_Dom_a, fac_Dom_b, NormalDerv_jump;
@@ -442,20 +442,20 @@ void FieldDerivativeJumpEquations_Boundary_chi2(parameters par, derivs_2D W, dou
 		get_PhysDerv_from_SpecDerv_complex(par, iDom_b, j1, j2_b, U_b, &phi_Res );
 		NormalDerv_phi_Ret = ( - y_Dom_b.d1 * phi_Res.dsigma +  sigma_Dom_b.d1*phi_Res.dy)/fac_Dom_b;
 
-		if(par.TEST_Func_FLAG==0){		
+		if((*par).TEST_Func_FLAG==0){		
 			if(iF<2){
-			phiP_dsigma = iF%2==0? Clenshaw_Chebyshev(par.Re_E_cheb_phi_Punc_sigma, par.N1_PuncSeff, chi_1_prtcl):
-							   	   Clenshaw_Chebyshev(par.Im_E_cheb_phi_Punc_sigma, par.N1_PuncSeff, chi_1_prtcl);
+			phiP_dsigma = iF%2==0? Clenshaw_Chebyshev((*par).Re_E_cheb_phi_Punc_sigma, (*par).N1_PuncSeff, chi_1_prtcl):
+							   	   Clenshaw_Chebyshev((*par).Im_E_cheb_phi_Punc_sigma, (*par).N1_PuncSeff, chi_1_prtcl);
 
-			phiP_dy     = iF%2==0? Clenshaw_Chebyshev(par.Re_E_cheb_phi_Punc_y, par.N1_PuncSeff, chi_1_prtcl):
-							       Clenshaw_Chebyshev(par.Im_E_cheb_phi_Punc_y, par.N1_PuncSeff, chi_1_prtcl);
+			phiP_dy     = iF%2==0? Clenshaw_Chebyshev((*par).Re_E_cheb_phi_Punc_y, (*par).N1_PuncSeff, chi_1_prtcl):
+							       Clenshaw_Chebyshev((*par).Im_E_cheb_phi_Punc_y, (*par).N1_PuncSeff, chi_1_prtcl);
 			}
 			else{
-				phiP_dsigma = iF%2==0? Clenshaw_Chebyshev(par.Re_O_cheb_phi_Punc_sigma, par.N1_PuncSeff, chi_1_prtcl):
-									Clenshaw_Chebyshev(par.Im_O_cheb_phi_Punc_sigma, par.N1_PuncSeff, chi_1_prtcl);
+				phiP_dsigma = iF%2==0? Clenshaw_Chebyshev((*par).Re_O_cheb_phi_Punc_sigma, (*par).N1_PuncSeff, chi_1_prtcl):
+									Clenshaw_Chebyshev((*par).Im_O_cheb_phi_Punc_sigma, (*par).N1_PuncSeff, chi_1_prtcl);
 
-				phiP_dy     = iF%2==0? Clenshaw_Chebyshev(par.Re_O_cheb_phi_Punc_y, par.N1_PuncSeff, chi_1_prtcl):
-									Clenshaw_Chebyshev(par.Im_O_cheb_phi_Punc_y, par.N1_PuncSeff, chi_1_prtcl);
+				phiP_dy     = iF%2==0? Clenshaw_Chebyshev((*par).Re_O_cheb_phi_Punc_y, (*par).N1_PuncSeff, chi_1_prtcl):
+									Clenshaw_Chebyshev((*par).Im_O_cheb_phi_Punc_y, (*par).N1_PuncSeff, chi_1_prtcl);
 			}
 			
 			
@@ -476,16 +476,16 @@ void FieldDerivativeJumpEquations_Boundary_chi2(parameters par, derivs_2D W, dou
 	return;
 }
 //---------------------------------------------------------------------------
-void LinearFieldDerivativeJumpEquations_Boundary_chi2(parameters par, derivs_2D W, derivs_2D DW, double *Xpar, double *DXpar, int iDom_a, int iDom_b, int j1, int j2_a, int j2_b, double *J){
+void LinearFieldDerivativeJumpEquations_Boundary_chi2(parameters *par, derivs_2D W, derivs_2D DW, double *Xpar, double *DXpar, int iDom_a, int iDom_b, int j1, int j2_a, int j2_b, double *J){
 	int iF;
 
 	complex_derivs_2D DU_a, DU_b;
 	complex_sigma_derivs Dphi_Res, Dphi_Ret;
 
-	double chi_1_Dom_a = par.grid_chi_1[iDom_a][j1],
-		   chi_2_Dom_a = par.grid_chi_2[iDom_a][j2_a],
-		   chi_1_Dom_b = par.grid_chi_1[iDom_b][j1],
-		   chi_2_Dom_b = par.grid_chi_2[iDom_b][j2_b];
+	double chi_1_Dom_a = (*par).grid_chi_1[iDom_a][j1],
+		   chi_2_Dom_a = (*par).grid_chi_2[iDom_a][j2_a],
+		   chi_1_Dom_b = (*par).grid_chi_1[iDom_b][j1],
+		   chi_2_Dom_b = (*par).grid_chi_2[iDom_b][j2_b];
 	
 	double NormalDerv_Dphi_Res, NormalDerv_Dphi_Ret,
 		   fac_Dom_a, fac_Dom_b;
@@ -519,12 +519,12 @@ void LinearFieldDerivativeJumpEquations_Boundary_chi2(parameters par, derivs_2D 
 	return;
 }
 //-------------------------------------------------------------------------------
-void ParameterEquations(parameters par, derivs_2D w, double *Xpar, double *F){
+void ParameterEquations(parameters *par, derivs_2D w, double *Xpar, double *F){
 
 	return;	
 }
 //-------------------------------------------------------------------------------
-void LinearParameterEquations(parameters par, derivs_2D w, derivs_2D Dw, double *Xpar, double *DXpar, double *J){
+void LinearParameterEquations(parameters *par, derivs_2D w, derivs_2D Dw, double *Xpar, double *DXpar, double *J){
 
  return;					
 }

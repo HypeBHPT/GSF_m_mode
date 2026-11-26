@@ -14,6 +14,18 @@ CFLAGS =-Wall -I$(INCD) -O3 -I /opt/local/include/libomp -I /opt/local/include/g
 #Libraries (Math)
 LIBS=-Xpreprocessor -fopenmp -lomp -lgsl -lgslcblas -lmpfr -lgmp
 
+#Band LU for the FD preconditioner: LAPACK (dgbtrf/dgbtrs) if USE_LAPACK = 1,
+#otherwise the Numerical Recipes routines bandec/banbks (no external library). Override with: make USE_LAPACK=0
+#Mac: Apple Accelerate (no installation needed). Alternatives: -lopenblas (OpenBLAS), -llapack -lblas (reference LAPACK), -qmkl (Intel MKL).
+#Threads of the BLAS library: VECLIB_MAXIMUM_THREADS (Accelerate), OPENBLAS_NUM_THREADS, MKL_NUM_THREADS.
+#When several m-modes run in parallel (OpenMP loop in main), set them to 1 to avoid oversubscribing the cores.
+USE_LAPACK = 1
+LAPACK_LIBS = -framework Accelerate
+ifeq ($(USE_LAPACK),1)
+  CFLAGS += -DUSE_LAPACK
+  LIBS   += $(LAPACK_LIBS)
+endif
+
 #set of headers .h files
 DEPS = $(INCD)/$(wildcard *.h)
 

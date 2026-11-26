@@ -39,9 +39,9 @@ void set_parameters(parameters *par, int N, int nbar, int m, double M_Omega0, do
 	
 
 	double f0, df0_dr, sigma0, dsigma_dr_0;
-	func_sigma_of_r(*par, (*par).r0_over_M, &sigma0, &dsigma_dr_0);
+	func_sigma_of_r(par, (*par).r0_over_M, &sigma0, &dsigma_dr_0);
 	(*par).sigma0 = sigma0;
-	func_f(*par, (*par).r0_over_M, &f0, &df0_dr);
+	func_f(par, (*par).r0_over_M, &f0, &df0_dr);
 	(*par).f0 = f0; 
 	
 		
@@ -52,8 +52,8 @@ void set_parameters(parameters *par, int N, int nbar, int m, double M_Omega0, do
 
 	double sigma_minus, dsigma_dr_minus, sigma_plus, dsigma_dr_plus;
 	
-	func_sigma_of_r(*par, (*par).r_plus_over_M, &sigma_minus, &dsigma_dr_minus);
-	func_sigma_of_r(*par, (*par).r_minus_over_M, &sigma_plus, &dsigma_dr_plus);
+	func_sigma_of_r(par, (*par).r_plus_over_M, &sigma_minus, &dsigma_dr_minus);
+	func_sigma_of_r(par, (*par).r_minus_over_M, &sigma_plus, &dsigma_dr_plus);
 	
 	(*par).sigma_minus = sigma_minus;
 	(*par).sigma_plus =  sigma_plus;
@@ -209,6 +209,9 @@ void set_parameters(parameters *par, int N, int nbar, int m, double M_Omega0, do
 	Get_Index_Arrays(par);
 	Construct_grid(par);
 
+	set_Interfaces(par);
+	Check_Interfaces(par);
+
 	(*par).n_2D = nFields*(*par).n1n2[nDom];
 	(*par).ntotal = nFields*(*par).n1n2[nDom] + nPar;
     (*par).Ntotal = (*par).ntotal-1;
@@ -225,6 +228,68 @@ void set_parameters(parameters *par, int N, int nbar, int m, double M_Omega0, do
     char fn[500];
     sprintf(fn, "output_thread_%d.txt",(*par).i_omp);
     (*par).fout = fopen(fn, "a");
+
+	return;
+}
+//-------------------------------------------------------------------------------
+void set_Interfaces(parameters *par){
+	// Domain connectivity. It must reproduce the interface conditions coded in
+	// BoundaryCondition / LinearBoundaryCondition (FieldEqs.c). It is used by the
+	// FD preconditioner (Get_gridpoints in newton.c) to find the rows of J_FD that
+	// couple grid points across domains.
+	int iDom, iEdge;
+
+	for(iDom=0; iDom<nDom; iDom++){
+		for(iEdge=0; iEdge<nEdges; iEdge++){
+			(*par).Interface_Dom[iDom][iEdge]  = -1;
+			(*par).Interface_Edge[iDom][iEdge] = -1;
+		}
+	}
+
+	//Dom Scri (j1=0) <-> Dom Bulk (j1=N1)
+	(*par).Interface_Dom [(*par).Dom_scri][EDGE_1_LHS] = (*par).Dom_bulk;
+	(*par).Interface_Edge[(*par).Dom_scri][EDGE_1_LHS] = EDGE_1_RHS;
+	(*par).Interface_Dom [(*par).Dom_bulk][EDGE_1_RHS] = (*par).Dom_scri;
+	(*par).Interface_Edge[(*par).Dom_bulk][EDGE_1_RHS] = EDGE_1_LHS;
+
+	//Dom Bulk (j1=0) <-> Dom Horizon (j1=N1)
+	(*par).Interface_Dom [(*par).Dom_bulk][EDGE_1_LHS] = (*par).Dom_hrzn;
+	(*par).Interface_Edge[(*par).Dom_bulk][EDGE_1_LHS] = EDGE_1_RHS;
+	(*par).Interface_Dom [(*par).Dom_hrzn][EDGE_1_RHS] = (*par).Dom_bulk;
+	(*par).Interface_Edge[(*par).Dom_hrzn][EDGE_1_RHS] = EDGE_1_LHS;
+
+	//Dom Bulk (j2=N2) <-> Dom Particle (j2=0)
+	(*par).Interface_Dom [(*par).Dom_bulk][EDGE_2_RHS] = (*par).Dom_ptcl;
+	(*par).Interface_Edge[(*par).Dom_bulk][EDGE_2_RHS] = EDGE_2_LHS;
+	(*par).Interface_Dom [(*par).Dom_ptcl][EDGE_2_LHS] = (*par).Dom_bulk;
+	(*par).Interface_Edge[(*par).Dom_ptcl][EDGE_2_LHS] = EDGE_2_RHS;
+
+	return;
+}
+//-------------------------------------------------------------------------------
+void Check_Interfaces(parameters *par){
+	// Interfaces must be symmetric and the tangential grids must coincide on both sides
+	int iDom, iEdge, jDom, jEdge, n_tang_i, n_tang_j;
+
+	for(iDom=0; iDom<nDom; iDom++){
+		for(iEdge=0; iEdge<nEdges; iEdge++){
+			jDom  = (*par).Interface_Dom[iDom][iEdge];
+			jEdge = (*par).Interface_Edge[iDom][iEdge];
+			if(jDom<0) continue;
+
+			if(jDom>=nDom || jEdge<0 || jEdge>=nEdges || (*par).Interface_Dom[jDom][jEdge]!=iDom || (*par).Interface_Edge[jDom][jEdge]!=iEdge){
+				fprintf(stderr, "Error in Check_Interfaces: interface (iDom=%d, iEdge=%d) <-> (jDom=%d, jEdge=%d) is not symmetric\n", iDom, iEdge, jDom, jEdge);
+				exit(-1);
+			}
+
+			n_tang_i = (iEdge==EDGE_1_LHS || iEdge==EDGE_1_RHS) ? (*par).n2[iDom] : (*par).n1[iDom];
+			n_tang_j = (jEdge==EDGE_1_LHS || jEdge==EDGE_1_RHS) ? (*par).n2[jDom] : (*par).n1[jDom];
+			if(n_tang_i != n_tang_j){
+				fprintf(stderr, "Error in Check_Interfaces: tangential resolutions differ at interface (iDom=%d, iEdge=%d) <-> (jDom=%d, jEdge=%d): %d vs %d\n", iDom, iEdge, jDom, jEdge, n_tang_i, n_tang_j);
+				exit(-1);
+			}
+		}
+	}
 
 	return;
 }

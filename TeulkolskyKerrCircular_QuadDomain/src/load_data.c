@@ -1,6 +1,6 @@
 #include "Solve_PDE.h"
 
-void read_header(parameters par, FILE *fr, int *N1, int *N2){
+void read_header(parameters *par, FILE *fr, int *N1, int *N2){
 
 	double r0_read, eta_read, small = 1.e-15;
 	int m_read, nbar_read, N1_read, N2_read;
@@ -13,12 +13,12 @@ void read_header(parameters par, FILE *fr, int *N1, int *N2){
 	fscanf(fr, "N2\t%d\n", &N2_read);
 	// 
 
-	if( (r0_read-par.r0_over_M)!=0 || (m_read-par.m)!=0 || fabs(1.- eta_read/par.eta) > small || (nbar_read-par.nbar) !=0.){
+	if( (r0_read-(*par).r0_over_M)!=0 || (m_read-(*par).m)!=0 || fabs(1.- eta_read/(*par).eta) > small || (nbar_read-(*par).nbar) !=0.){
 		fprintf(stderr,"Error in read_header: input parameters do not match simulation\n");
-		fprintf(stderr,"r0 = %3.20e (%3.20e)\n", r0_read, par.r0_over_M );
-		fprintf(stderr,"m = %d (%d)\n", m_read, par.m );
-		fprintf(stderr,"eta = %3.15e (%3.15e)\n", eta_read, par.eta );
-		fprintf(stderr,"nbar = %d (%d)\n", nbar_read, par.nbar );
+		fprintf(stderr,"r0 = %3.20e (%3.20e)\n", r0_read, (*par).r0_over_M );
+		fprintf(stderr,"m = %d (%d)\n", m_read, (*par).m );
+		fprintf(stderr,"eta = %3.15e (%3.15e)\n", eta_read, (*par).eta );
+		fprintf(stderr,"nbar = %d (%d)\n", nbar_read, (*par).nbar );
 		exit(-1);
 	}
 
@@ -42,7 +42,7 @@ void load_Puncture_at_Boundary(parameters *par){
 	}
 
 	int i1, N1, N2;
-	read_header(*par, fr, &N1, &N2);
+	read_header(par, fr, &N1, &N2);
 
 	(*par).N1_PuncSeff = N1;
 
@@ -102,7 +102,7 @@ void load_EffectiveSource(parameters *par){
 	}
 
 	int i1, i2, N1, N2;
-	read_header(*par, fr, &N1, &N2);
+	read_header(par, fr, &N1, &N2);
 
 	(*par).N1_PuncSeff = N1;
 	(*par).N2_PuncSeff = N2;
@@ -146,7 +146,7 @@ void load_PunctureField(parameters *par){
 	}
 
 	int i1, i2, N1, N2;
-	read_header(*par, fr, &N1, &N2);
+	read_header(par, fr, &N1, &N2);
 
 	(*par).N1_LoadSeff = N1;
 	(*par).N2_LoadSeff = N2;

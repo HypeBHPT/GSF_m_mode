@@ -1,6 +1,6 @@
 #include "Solve_PDE.h"
 
-void PrintVector(parameters par, double *J, int na, int nb){
+void PrintVector(parameters *par, double *J, int na, int nb){
  int i;
  
  for(i=na; i<=nb; i++){     
@@ -16,7 +16,7 @@ void PrintVector(parameters par, double *J, int na, int nb){
  }
 }
 //------------------------------------------------------------------------------
-void PrintMatrix(parameters par, char *fn, double **J, int la, int lb, int ca, int cb){
+void PrintMatrix(parameters *par, char *fn, double **J, int la, int lb, int ca, int cb){
  //static int count = 0;
  int i, j; 
  

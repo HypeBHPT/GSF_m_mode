@@ -1,11 +1,11 @@
 #include "Solve_PDE.h"
 
-func_sigma_derivs_2D Test_Func(parameters par, double sigma, double y){
+func_sigma_derivs_2D Test_Func(parameters *par, double sigma, double y){
   func_sigma_derivs_2D f;
   
   double sig, sig3, sig2, sig4, y2, y3, y4, den, den_2, den_3;
   
-  sig   = sigma - par.sigma0;
+  sig   = sigma - (*par).sigma0;
   sig2  = sqr(sig);
   sig3  = sig2*sig;
   sig4  = sqr(sig2);
@@ -18,7 +18,7 @@ func_sigma_derivs_2D Test_Func(parameters par, double sigma, double y){
   
   int nn=3, n=2;
 
-  int d1 =func_delta1(par.m, par.spin), d2 =func_delta2(par.m, par.spin);
+  int d1 =func_delta1((*par).m, (*par).spin), d2 =func_delta2((*par).m, (*par).spin);
   double fac = pow((1.+sqrt(y))*0.5, d1)*pow((1.-sqrt(y))*0.5, d2);
         
 
@@ -36,12 +36,12 @@ func_sigma_derivs_2D Test_Func(parameters par, double sigma, double y){
   return f;
 }
 // -------------------------------------------------------------------------------
-func_sigma_derivs_2D Test_Func2(parameters par, double sigma, double y){
+func_sigma_derivs_2D Test_Func2(parameters *par, double sigma, double y){
   func_sigma_derivs_2D f;
   
   double sig, sig3, sig2, sig4, y2, y3, y4, den, den_2, den_3;
   
-  sig   = sigma - par.sigma0;
+  sig   = sigma - (*par).sigma0;
   sig2  = sqr(sig);
   sig3  = sig2*sig;
   sig4  = sqr(sig2);
@@ -68,17 +68,17 @@ func_sigma_derivs_2D Test_Func2(parameters par, double sigma, double y){
   return f;
 }
 // -------------------------------------------------------------------------------
-  void Test_Effective_Source(parameters par, double sigma, double y, double complex *S0,double complex *S1){
+  void Test_Effective_Source(parameters *par, double sigma, double y, double complex *S0,double complex *S1){
   
     double complex a21,a22,b21,b22,g21,g22,c2,a11,a12,b11,b12,g11,g12,c1;
     double chi_1, chi_2;
     // func_derivs_2D sigma, y;
     func_sigma_derivs_2D f,g;
     
-    // // chi_1 = par.grid_chi_1[iDom][i1];
-    // // chi_2 = par.grid_chi_2[iDom][i2];
-    // chi_1 = par.grid_chi_1_PuncSeff[i1];
-    // chi_2 = par.grid_chi_2_PuncSeff[i2];
+    // // chi_1 = (*par).grid_chi_1[iDom][i1];
+    // // chi_2 = (*par).grid_chi_2[iDom][i2];
+    // chi_1 = (*par).grid_chi_1_PuncSeff[i1];
+    // chi_2 = (*par).grid_chi_2_PuncSeff[i2];
     
     // get_sigma(par, iDom, chi_1, chi_2, &sigma);
     // get_y(par, iDom, chi_1, chi_2, &y);
@@ -114,16 +114,16 @@ func_sigma_derivs_2D Test_Func2(parameters par, double sigma, double y){
     return;
 }
 //--------------------------------
-void output_test_function(parameters par){
+void output_test_function(parameters *par){
 	char fn[200], fn_chi[200], fn_coords[200];
 	FILE *fp, *fp_chi, *fp_coords;
 	func_sigma_derivs_2D f, g;
 
 	int iDom;
 	for(iDom=0; iDom<nDom; iDom++){
-    sprintf(fn, "data/%s/TestFunc_dom%d.dat", par.SimName, iDom);
-    sprintf(fn_chi, "data/%s/TestFunc_chi_dom%d.dat", par.SimName, iDom);
-    sprintf(fn_coords, "data/%s/Coords_dom%d.dat", par.SimName, iDom);
+    sprintf(fn, "data/%s/TestFunc_dom%d.dat", (*par).SimName, iDom);
+    sprintf(fn_chi, "data/%s/TestFunc_chi_dom%d.dat", (*par).SimName, iDom);
+    sprintf(fn_coords, "data/%s/Coords_dom%d.dat", (*par).SimName, iDom);
     
 
 
@@ -172,17 +172,17 @@ void output_test_function(parameters par){
   return;
 }
 //--------------------------------
-void output_test_Effective_Source(parameters par){
+void output_test_Effective_Source(parameters *par){
 	char fn_Even[200], fn_Even_chi[200], fn_Odd[200], fn_Odd_chi[200];
 	FILE *fp_Even, *fp_Even_chi, *fp_Odd, *fp_Odd_chi;
 	double complex Seff_Even, Seff_Odd;
 
 	int iDom;
 	for(iDom=0; iDom<nDom; iDom++){
-    sprintf(fn_Even, "data/%s/TestSeff_Even_dom%d.dat", par.SimName, iDom);
-    sprintf(fn_Even_chi, "data/%s/TestSeff_Even_chi_dom%d.dat", par.SimName, iDom);
-    sprintf(fn_Odd, "data/%s/TestSeff_Odd_dom%d.dat", par.SimName, iDom);
-    sprintf(fn_Odd_chi, "data/%s/TestSeff_Odd_chi_dom%d.dat", par.SimName, iDom);
+    sprintf(fn_Even, "data/%s/TestSeff_Even_dom%d.dat", (*par).SimName, iDom);
+    sprintf(fn_Even_chi, "data/%s/TestSeff_Even_chi_dom%d.dat", (*par).SimName, iDom);
+    sprintf(fn_Odd, "data/%s/TestSeff_Odd_dom%d.dat", (*par).SimName, iDom);
+    sprintf(fn_Odd_chi, "data/%s/TestSeff_Odd_chi_dom%d.dat", (*par).SimName, iDom);
 
     fp_Even = fopen(fn_Even, "w");
     fprintf(fp_Even, "#1: sigma\t 2:y\t 3:Re@TestSeff_Even\t 4:Im@TestSeff_Even \n");
@@ -228,7 +228,7 @@ void output_test_Effective_Source(parameters par){
   return;
 }
 //-------------------------------------------------------------------------------
-void output_test_function_error(parameters par, double *X){
+void output_test_function_error(parameters *par, double *X){
   
   int iDom, iF, j1, j2, j1_max=50, j2_max=50, N1, N2;
   FILE *fp;
@@ -238,8 +238,8 @@ void output_test_function_error(parameters par, double *X){
   func_sigma_derivs_2D f_even, f_odd;
 	
   for(iDom=0; iDom<nDom; iDom++){
-    N1=par.N1[iDom];
-    N2=par.N2[iDom];
+    N1=(*par).N1[iDom];
+    N2=(*par).N2[iDom];
     Sol_Even_real=dmatrix(0, N1, 0, N2); c_Even_real=dmatrix(0,N1, 0, N2),
     Sol_Even_imag=dmatrix(0, N1, 0, N2); c_Even_imag=dmatrix(0,N1, 0, N2),
     Sol_Odd_real=dmatrix(0, N1, 0, N2); c_Odd_real=dmatrix(0,N1, 0, N2),
@@ -260,14 +260,14 @@ void output_test_function_error(parameters par, double *X){
           Sol_Odd_imag[j1][j2]=X[indx_odd_imag];
         }
       }
-      Chebyshev_Coefficients_2D(Sol_Even_real, c_Even_real, N1, par.grid_1[iDom], N2, par.grid_2[iDom]);
-      Chebyshev_Coefficients_2D(Sol_Even_imag, c_Even_imag, N1, par.grid_1[iDom], N2, par.grid_2[iDom]);
-      Chebyshev_Coefficients_2D(Sol_Odd_real, c_Odd_real, N1, par.grid_1[iDom], N2, par.grid_2[iDom]);
-      Chebyshev_Coefficients_2D(Sol_Odd_imag, c_Odd_imag, N1, par.grid_1[iDom], N2, par.grid_2[iDom]);
+      Chebyshev_Coefficients_2D(Sol_Even_real, c_Even_real, N1, (*par).grid_1[iDom], N2, (*par).grid_2[iDom]);
+      Chebyshev_Coefficients_2D(Sol_Even_imag, c_Even_imag, N1, (*par).grid_1[iDom], N2, (*par).grid_2[iDom]);
+      Chebyshev_Coefficients_2D(Sol_Odd_real, c_Odd_real, N1, (*par).grid_1[iDom], N2, (*par).grid_2[iDom]);
+      Chebyshev_Coefficients_2D(Sol_Odd_imag, c_Odd_imag, N1, (*par).grid_1[iDom], N2, (*par).grid_2[iDom]);
 
 
     
-      sprintf(fn, "data/%s/ErrorSolution_dom_%d_fields_%d.dat",par.SimName, iDom, iF);    
+      sprintf(fn, "data/%s/ErrorSolution_dom_%d_fields_%d.dat",(*par).SimName, iDom, iF);    
       fp=fopen(fn ,"w");
       fprintf(fp, "#1: sigma\t 2:y\t 3:Error Re@Test_Even\t 4:Error Im@Test_Even \t5:Error Re@Test_Odd \t6:Error Im@Test_Odd\n");
 
@@ -311,9 +311,9 @@ void output_test_function_error(parameters par, double *X){
   }
 
   for(iF=0; iF<nPar; iF++){
-    sprintf(fn, "data/%s/Solution_parameter_%d.dat",par.SimName, iF);
+    sprintf(fn, "data/%s/Solution_parameter_%d.dat",(*par).SimName, iF);
     fp = fopen(fn, "w");
-    double out = X[par.Ntotal-iF];
+    double out = X[(*par).Ntotal-iF];
     fprintf(fp, "%3.15e\t\n", out );
     fclose(fp);
   }
@@ -321,7 +321,7 @@ void output_test_function_error(parameters par, double *X){
   return;
 }
 //------------------------
-void Check_Derivative(parameters par, char *fn, int j1, int j2, derivs_2D W, int FLAG){
+void Check_Derivative(parameters *par, char *fn, int j1, int j2, derivs_2D W, int FLAG){
 	
 	
 	int indx_0 = Index(par, 0, 0, j1, j2);
@@ -330,8 +330,8 @@ void Check_Derivative(parameters par, char *fn, int j1, int j2, derivs_2D W, int
 	complex_derivs_2D w;
 	get_ComplexField(par, indx_0, indx_1, W , &w);
 
-	double chi_1 = par.grid_chi_1[0][j1];
-	double chi_2 = par.grid_chi_2[0][j2];
+	double chi_1 = (*par).grid_chi_1[0][j1];
+	double chi_2 = (*par).grid_chi_2[0][j2];
 	
 	func_derivs_2D sigma, y;
 	get_sigma(par, 0, chi_1, chi_2, &sigma);
@@ -354,6 +354,6 @@ void Check_Derivative(parameters par, char *fn, int j1, int j2, derivs_2D W, int
 	FILE *fp;
 	fp = FLAG==0? fopen(fn,"w") : fopen(fn,"a");
 	fprintf(fp, "%d\t %3.15e\t %3.15e\t %3.15e\t %3.15e\t %3.15e\n", 
-		par.N1[0],err_fsig,err_fsigsig, err_fy, err_fyy, err_fsigy);
+		(*par).N1[0],err_fsig,err_fsigsig, err_fy, err_fyy, err_fsigy);
 	fclose(fp);
 }
