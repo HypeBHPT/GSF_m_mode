@@ -39,7 +39,7 @@ void set_parameters(parameters *par, int N, int nbar, int m, double r0_over_M, d
 	(*par).m = m; //Azimutal Mode
 	(*par).nbar = nbar; //Puncture order
 	
-	// if((*par).nbar!=NAN && (*par).a_over_M){
+	// if((*par).nbar >= 0 && (*par).a_over_M){
 	// 	fprintf(stderr, "Error in set_parameters: Patrick's implementation with nbar = %d not available for BH spin a/M = %f\n", (*par).nbar, (*par).a_over_M);
 	// 	exit(-1);
 	// }
@@ -206,7 +206,7 @@ void set_parameters(parameters *par, int N, int nbar, int m, double r0_over_M, d
 
 
 	if((*par).TEST_Func_FLAG==0){
-		if((*par).nbar==NAN){
+		if((*par).nbar < 0){
 			sprintf((*par).SimName, "spin_%d/Re_s_%3.5f_Im_s_%3.5f/M_Omega0_%3.5f/r0_over_M_%3.5f_a_over_M_%2.2f/N_input_%d/Prec_%lf/eta_%f/m_%d/SVN_N1_%d_N2_%d/", (*par).spin, creal((*par).s),cimag((*par).s), (*par).M_Omega0, (*par).r0_over_M, (*par).a_over_M, (*par).N2_PuncSeff, (*par).prec, (*par).eta, (int)(*par).m, N1, N2 );
 		}
 		else

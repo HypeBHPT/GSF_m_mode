@@ -17,7 +17,7 @@ int main()
 	start_time = omp_get_wtime();
 	int n_omp = omp_get_max_threads();
 
-	int nbar = NAN; //Order of Puncture Scheme: use NAN for Barry's implementation; otherwise integer nbar will use Patrick's implementation
+	int nbar = -1; //Order of Puncture Scheme: nbar < 0 for Barry's implementation; otherwise integer nbar >= 0 will use Patrick's implementation
 	int N = 15; //Order of numerical resolution (assuming same N in all domains and all directions)
 	int	m=2; //Azimutal Mode
 	printf("Setting parameters for nbar = %d\n", nbar);
@@ -58,7 +58,7 @@ int main()
 						
 					
 						if(par.TEST_Func_FLAG==0){
-							if(par.nbar==NAN) 
+							if(par.nbar < 0) 
 								get_Puncture_EffectiveSource(&par);
 							else {							
 								load_EffectiveSource(&par);
