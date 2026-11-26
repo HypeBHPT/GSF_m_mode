@@ -55,6 +55,10 @@ void load_Puncture_at_Boundary(parameters *par){
 	(*par).Re_cheb_phi_Punc_y = dvector(0, N1);
 	(*par).Im_cheb_phi_Punc_y = dvector(0, N1);
 
+	// Patrick's data use the Schwarzschild angular factor (1-y)^{-|m|/2} in Z; func_Z here uses
+	// cos(theta/2)^{-|m|} sin(theta/2)^{-|m|} = 2^{|m|} (1-y)^{-|m|/2}, so the data are rescaled by 2^{-|m|}
+	// (checked for m = 2 against ScalarSchwarzschildCircular_QuadDomain at a = 0)
+	double fac_Z = pow(2., -abs((*par).m));
 	fscanf(fr,"#1:i1	 #2:Real(Cheb_PhiP)	 #3:Imag(Cheb_PhiP)	 #4:Real(Cheb_PhiP,sigma)	 #5:Imag(Cheb_PhiP,sigma)	 #6:Real(Cheb_PhiP,y)	 #7:Imag(Cheb_PhiP,y)\n");
 
 	for(i1=0; i1<=N1; i1++){
@@ -63,14 +67,14 @@ void load_Puncture_at_Boundary(parameters *par){
 			   Im_c_phi, Im_c_phi_sigma, Im_c_phi_y;
 
 		fscanf(fr,"%d\t%lf\t%lf\t%lf\t%lf\t%lf\t%lf\n", &i1_read, &Re_c_phi, &Im_c_phi, &Re_c_phi_sigma, &Im_c_phi_sigma, &Re_c_phi_y, &Im_c_phi_y);
-		(*par).Re_cheb_phi_Punc[i1] = Re_c_phi; 
-		(*par).Im_cheb_phi_Punc[i1] = Im_c_phi;
+		(*par).Re_cheb_phi_Punc[i1] = fac_Z*Re_c_phi; 
+		(*par).Im_cheb_phi_Punc[i1] = fac_Z*Im_c_phi;
 
-		(*par).Re_cheb_phi_Punc_sigma[i1] = Re_c_phi_sigma;
-		(*par).Im_cheb_phi_Punc_sigma[i1] = Im_c_phi_sigma;
+		(*par).Re_cheb_phi_Punc_sigma[i1] = fac_Z*Re_c_phi_sigma;
+		(*par).Im_cheb_phi_Punc_sigma[i1] = fac_Z*Im_c_phi_sigma;
 
-		(*par).Re_cheb_phi_Punc_y[i1] = Re_c_phi_y; 
-		(*par).Im_cheb_phi_Punc_y[i1] = Im_c_phi_y;
+		(*par).Re_cheb_phi_Punc_y[i1] = fac_Z*Re_c_phi_y; 
+		(*par).Im_cheb_phi_Punc_y[i1] = fac_Z*Im_c_phi_y;
 	}
 	fclose(fr);
 
@@ -98,6 +102,10 @@ void load_EffectiveSource(parameters *par){
 	(*par).Re_cheb_Seff = dmatrix(0, N1, 0 , N2);
 	(*par).Im_cheb_Seff = dmatrix(0, N1, 0 , N2);
 
+	// Patrick's data use the Schwarzschild angular factor (1-y)^{-|m|/2} in Z; func_Z here uses
+	// cos(theta/2)^{-|m|} sin(theta/2)^{-|m|} = 2^{|m|} (1-y)^{-|m|/2}, so the data are rescaled by 2^{-|m|}
+	// (checked for m = 2 against ScalarSchwarzschildCircular_QuadDomain at a = 0)
+	double fac_Z = pow(2., -abs((*par).m));
 	fscanf(fr,"#1:i1\t #2:i2\t #3:Real(Cheb S_eff)\t #4:Imag(Cheb Seff)\n");
 
 	for(i1=0; i1<=N1; i1++){
@@ -106,8 +114,8 @@ void load_EffectiveSource(parameters *par){
 			double Re_c_Seff, Im_c_Seff;
 
 			fscanf(fr,"%d\t%d\t%lf\t%lf\n", &i1_read, &i2_read, &Re_c_Seff, &Im_c_Seff);
-			(*par).Re_cheb_Seff[i1][i2] = Re_c_Seff;
-			(*par).Im_cheb_Seff[i1][i2] = Im_c_Seff;
+			(*par).Re_cheb_Seff[i1][i2] = fac_Z*Re_c_Seff;
+			(*par).Im_cheb_Seff[i1][i2] = fac_Z*Im_c_Seff;
 		}
 		fscanf(fr,"\n");		
 	}
@@ -138,6 +146,10 @@ void load_PunctureField(parameters *par){
 	(*par).Re_cheb_PuncField = dmatrix(0, N1, 0 , N2);
 	(*par).Im_cheb_PuncField = dmatrix(0, N1, 0 , N2);
 
+	// Patrick's data use the Schwarzschild angular factor (1-y)^{-|m|/2} in Z; func_Z here uses
+	// cos(theta/2)^{-|m|} sin(theta/2)^{-|m|} = 2^{|m|} (1-y)^{-|m|/2}, so the data are rescaled by 2^{-|m|}
+	// (checked for m = 2 against ScalarSchwarzschildCircular_QuadDomain at a = 0)
+	double fac_Z = pow(2., -abs((*par).m));
 	fscanf(fr,"#1:i1	 #2:i2	 #3:Real(Cheb phi_punc)	 #4:Imag(Cheb phi_punc)\n");
 
 	for(i1=0; i1<=N1; i1++){
@@ -146,8 +158,8 @@ void load_PunctureField(parameters *par){
 			double Re_c_Seff, Im_c_Seff;
 
 			fscanf(fr,"%d\t%d\t%lf\t%lf\n", &i1_read, &i2_read, &Re_c_Seff, &Im_c_Seff);
-			(*par).Re_cheb_PuncField[i1][i2] = Re_c_Seff;
-			(*par).Im_cheb_PuncField[i1][i2] = Im_c_Seff;
+			(*par).Re_cheb_PuncField[i1][i2] = fac_Z*Re_c_Seff;
+			(*par).Im_cheb_PuncField[i1][i2] = fac_Z*Im_c_Seff;
 		}
 		fscanf(fr,"\n");
 	}

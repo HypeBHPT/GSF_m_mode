@@ -200,6 +200,13 @@ void get_Puncture_EffectiveSource(parameters *par){
 
     effsource_calc_m(m, &xBL_coord, Punc_BL_Bound, dPunc_BL_Bound_dx, d2Punc_BL_Bound_dx2, Seff_BL); 
 
+    // m-mode normalisation: effsource_calc_m returns int PhiS e^{-i m phi} dphi, while here Phi = sum_m Phi_m e^{i m phi}
+    // with Phi_m = 1/(2 Pi) int Phi e^{-i m phi} dphi (as Patrick's data and the Schwarzschild code)
+    int k_norm;
+    for(k_norm=0; k_norm<2;  k_norm++){ Punc_BL_Bound[k_norm] /= 2.*Pi; Seff_BL[k_norm] /= 2.*Pi; }
+    for(k_norm=0; k_norm<8;  k_norm++) dPunc_BL_Bound_dx[k_norm]   /= 2.*Pi;
+    for(k_norm=0; k_norm<20; k_norm++) d2Punc_BL_Bound_dx2[k_norm] /= 2.*Pi;
+
     // chi_2 = get_grid( (*par).grid_2_PuncSeff, i2, N2 );
     // get_sigma(par, idom_part, chi_1, chi_2, &sigma);    
     // func_r_of_sigma(par, sigma.d0, &r, &dr_dsigma); 
@@ -221,7 +228,8 @@ void get_Puncture_EffectiveSource(parameters *par){
       Re_dHyp_Punc_dsigma_Bound[i1] = creal(dHyp_phi_Punc_dsig_Bound_complex); Im_dHyp_Punc_dsigma_Bound[i1] = cimag(dHyp_phi_Punc_dsig_Bound_complex);
       Re_dHyp_Punc_dy_Bound[i1] = creal(dHyp_phi_Punc_dy_Bound_complex); Im_dHyp_Punc_dy_Bound[i1] = cimag(dHyp_phi_Punc_dy_Bound_complex);
     }
-    Seff_BL_complex = Seff_BL[0] + I* Seff_BL[1];
+    // effsource_calc_m returns src = Box Phi_S (d'Alembertian of the singular field); the residual field obeys Box Phi_R = - Box Phi_S
+    Seff_BL_complex = -( Seff_BL[0] + I* Seff_BL[1] );
     // printf("i1=%d, i2=%d, sigma = %3.5f, y = %3.5f, Re_Seff=%3.5e, Im_Seff=%3.5e\n", i1, i2, sigma.d0, y.d0, Seff_BL[0], Seff_BL[1]);
     
     Hyp_Seff_complex = Get_HypFunc_From_BLFunc(par, sigma.d0, y.d0, 1, Seff_BL_complex); 
