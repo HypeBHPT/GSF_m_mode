@@ -62,9 +62,9 @@ typedef struct PARAMETERS{
 	
 	//---- HYPERBOLOIDAL SELF FORCE PARAMETERS
 	
-	int spin, m, nbar, FLAG_Trajec;
+	int spin, m, nbar;
 	int Dom_scri, Dom_bulk, Dom_ptcl, Dom_hrzn;
-	double q, a_over_M, kappa, r0_over_M, r_plus_over_M, r_minus_over_M, lambda_over_M, rh_over_M, rC_over_M, rho_0, rho_1, f0, E0, M_Omega0, L0_over_M, eta,
+	double q, a_over_M, kappa, r0_over_M, r_plus_over_M, r_minus_over_M, lambda_over_M, rh_over_M, rC_over_M, rho_0, rho_1, f0, E0, M_Omega0, L0_over_M, eta, WT_scale,
 	sigma0, sigma_minus, sigma_plus, sigma_hrz, sigma_Cauchy;
 
 
@@ -171,7 +171,7 @@ void output_test_function_error(parameters *par, double *X);
 void Check_Derivative(parameters *par, char *fn, int j1, int j2, derivs_2D W, int FLAG);
 
 // Routines in "parameters.c"
-void set_parameters(parameters *par, int N, int nbar, int m, double M_Omega0, double a_over_M);
+void set_parameters(parameters *par, int N, int nbar, int m, double r0_over_M, double a_over_M);
 void set_Interfaces(parameters *par);
 void Check_Interfaces(parameters *par);
 

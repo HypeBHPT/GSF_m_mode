@@ -11,9 +11,8 @@ int main()
 	
 	
 	double start_time, final_time;	
-	double r0_over_M_Schwarzschild = 10, 
-		   M_Omega0 = pow(r0_over_M_Schwarzschild, -3./2), 
-		   a_over_M = 0.;
+	double r0_over_M = 10, //Orbital radius
+		   a_over_M = 0.;  //Black hole spin, signed: a > 0 prograde, a < 0 retrograde orbit (Omega_phi > 0)
 
 	start_time = omp_get_wtime();
 	int n_omp = omp_get_max_threads();
@@ -46,7 +45,7 @@ int main()
 						double  *X;
 						// //Read Parameters----------------------------------
 						
-						set_parameters(&par, N, nbar, m, M_Omega0, a_over_M);						
+						set_parameters(&par, N, nbar, m, r0_over_M, a_over_M);						
 						par.fout = stdout;
 
 						

@@ -1,14 +1,20 @@
 #include "Solve_PDE.h"
 
-void set_parameters(parameters *par, int N, int nbar, int m, double M_Omega0, double a_over_M){
+void set_parameters(parameters *par, int N, int nbar, int m, double r0_over_M, double a_over_M){
 	(*par).TEST_Func_FLAG = 1;	//0: No Test Function; 1: Test Function
-	
+
 	//INPUT PHYSICAL PARAMETERS------------------------------------
+	// Orbit orientation (Ref. 7, Sec. III A): the spin a takes both signs and phi is oriented with the particle (Omega_phi > 0).
+	// a > 0: prograde orbit; a < 0: retrograde orbit. kappa, Omega_h and phi_*(sigma) carry the sign of a.
+	// Mode m of a retrograde orbit corresponds to mode -m in the convention a >= 0 with Omega_phi < 0.
 	(*par).rho_min=0.;
-	(*par).FLAG_Trajec =  (M_Omega0 >= 0) ? +1 : -1;; //Trajectory direction: +1=prograde, -1=retrograde
-	(*par).a_over_M = a_over_M; //Black Hole spin in units of M
-	(*par).r0_over_M =  pow(1./M_Omega0 - (*par).FLAG_Trajec*(*par).a_over_M,2./3 );//Particle's orbital radius in units of M
-	
+	(*par).a_over_M = a_over_M; //Black Hole spin in units of M (signed)
+	(*par).r0_over_M = r0_over_M; //Particle's orbital radius in units of M
+	if( fabs(a_over_M) >= 1. ){
+		fprintf(stderr, "Error in set_parameters: |a/M| = %lf must be < 1\n", fabs(a_over_M));
+		exit(1);
+	}
+
 	(*par).rh_over_M = 1. + sqrt( 1. - sqr((*par).a_over_M) ); //Event Horizon radius in units of M
 	(*par).rC_over_M = 1. - sqrt( 1. - sqr((*par).a_over_M)); //Cauchy Horizon radius in units of M
 	(*par).kappa = (*par).a_over_M/(*par).rh_over_M; //Black Hole spin in units of rh
@@ -24,7 +30,11 @@ void set_parameters(parameters *par, int N, int nbar, int m, double M_Omega0, do
 		pause();
 	}
 	
-	(*par).spin = 0; //Field's spin weight
+	(*par).spin = -2; //Field's spin weight (s = -2: Weyl scalar psi_4)
+	if((*par).TEST_Func_FLAG==0 && (*par).spin!=0){
+		fprintf(stderr, "Error in set_parameters: puncture and effective source for spin = %d not implemented yet (only the scalar source of kerr-circular.c is available)\n", (*par).spin);
+		exit(1);
+	}
 	(*par).q = 1.; //Particle's scalar Charge
 	(*par).m = m; //Azimutal Mode
 	(*par).nbar = nbar; //Puncture order
@@ -45,8 +55,14 @@ void set_parameters(parameters *par, int N, int nbar, int m, double M_Omega0, do
 	(*par).f0 = f0; 
 	
 		
-	(*par).eta = (1 - sigma0)/(sigma0*sqrt(f0)*(1+sigma0)); //Size of Excition Region in R = eta rh, with R = radius in particle' s frame
-		
+	// sqrt(f0) = B = sqrt[(1-sigma0)(1-kappa^2 sigma0)], Ref. 7 Eq. (95). With WT_scale = 1, sigma_+ = (1+sigma0)/2 and sigma_- = sigma0 sigma_+ (Eqs. (100), (106))
+	(*par).WT_scale = 1.; //Worldtube scale 0 < s <= 1 (Ref. 7, App. B): eta -> s eta, domains 0 and 3 stay attached
+	if( !((*par).WT_scale > 0. && (*par).WT_scale <= 1.) ){
+		fprintf(stderr, "Error in set_parameters: WT_scale = %lf must be in (0, 1]\n", (*par).WT_scale);
+		exit(1);
+	}
+	(*par).eta = (*par).WT_scale*(1 - sigma0)/(sigma0*sqrt(f0)*(1+sigma0)); //Size of Excition Region in R = eta rh, with R = radius in particle' s frame
+
 	(*par).r_plus_over_M  = (*par).r0_over_M + sqrt(f0)* (*par).eta * (*par).rh_over_M; //Effective Source outter boundary in units of M
 	(*par).r_minus_over_M = (*par).r0_over_M - sqrt(f0)* (*par).eta * (*par).rh_over_M; //Effective Source inner boundary in units of M	
 
@@ -160,20 +176,20 @@ void set_parameters(parameters *par, int N, int nbar, int m, double M_Omega0, do
 			
 
 	//DERIVED PHYSICAL PARAMETERS---------------------------------
-	// Particle's orbital frequency in units of 1/M
-	(*par).M_Omega0 = 1.0 / ( pow((*par).r0_over_M, 1.5) + (*par).FLAG_Trajec * (*par).a_over_M );
-	if( fabs( (*par).M_Omega0 - M_Omega0) > 1e-10 ){
-		printf("Error in set_parameters: M_Omega0 inconsistent with r0_over_M and a_over_M\n");
-		printf(" M_Omega0 input = %lf, M_Omega0 computed = %lf\n", M_Omega0, (*par).M_Omega0);
+	// Circular equatorial geodesic with signed a (prograde formulas; a < 0 gives the retrograde orbit), Ref. 7 Eqs. (89)-(90)
+	double r0 = (*par).r0_over_M, a = (*par).a_over_M, sqrt_r0 = sqrt(r0), fac_circ = r0 - 3.0 + 2.0*a/sqrt_r0;
+	if( fac_circ <= 0. ){
+		fprintf(stderr, "Error in set_parameters: no circular orbit at r0/M = %lf for a/M = %lf (r0 - 3M + 2a sqrt(M/r0) = %lf <= 0)\n", r0, a, fac_circ);
 		exit(1);
 	}
+	// Particle's orbital frequency in units of 1/M (Omega_phi > 0)
+	(*par).M_Omega0 = 1.0 / ( pow(r0, 1.5) + a );
 
 	// Specific energy E0 (dimensionless)
-	(*par).E0 = ( (*par).r0_over_M - 2.0 + (*par).FLAG_Trajec * (*par).a_over_M / sqrt((*par).r0_over_M) )
-            / sqrt( (*par).r0_over_M * ( (*par).r0_over_M - 3.0 + 2.0 * (*par).FLAG_Trajec * (*par).a_over_M / sqrt((*par).r0_over_M) ) );
+	(*par).E0 = ( r0 - 2.0 + a/sqrt_r0 ) / sqrt( r0*fac_circ );
 
-	// Specific angular momentum L0/M (dimensionless)
-	(*par).L0_over_M = (*par).FLAG_Trajec * ( sqr((*par).r0_over_M) - 2.0 * (*par).FLAG_Trajec * (*par).a_over_M * sqrt((*par).r0_over_M) + sqr((*par).a_over_M) ) / ( (*par).r0_over_M * sqrt( (*par).r0_over_M - 3.0 + 2.0 * (*par).FLAG_Trajec * (*par).a_over_M / sqrt((*par).r0_over_M) ) );
+	// Specific angular momentum L0/M (dimensionless, L0 > 0)
+	(*par).L0_over_M = ( sqr(r0) - 2.0*a*sqrt_r0 + sqr(a) ) / ( r0*sqrt(fac_circ) );
 
 	struct coordinate xp;
 	xp.r = (*par).r0_over_M;
@@ -191,16 +207,16 @@ void set_parameters(parameters *par, int N, int nbar, int m, double M_Omega0, do
 
 	if((*par).TEST_Func_FLAG==0){
 		if((*par).nbar==NAN){
-			sprintf((*par).SimName, "spin_%d/Re_s_%3.5f_Im_s_%3.5f/M_Omega0_%3.5f/r0_over_M_%3.5f_a_over_M_%2.2f/N_input_%d/Prec_%lf/eta_%f/m_%d/SVN_N1_%d_N2_%d/", (*par).spin, creal((*par).s),cimag((*par).s), M_Omega0, (*par).r0_over_M, (*par).a_over_M, (*par).N2_PuncSeff, (*par).prec, (*par).eta, (int)(*par).m, N1, N2 );
+			sprintf((*par).SimName, "spin_%d/Re_s_%3.5f_Im_s_%3.5f/M_Omega0_%3.5f/r0_over_M_%3.5f_a_over_M_%2.2f/N_input_%d/Prec_%lf/eta_%f/m_%d/SVN_N1_%d_N2_%d/", (*par).spin, creal((*par).s),cimag((*par).s), (*par).M_Omega0, (*par).r0_over_M, (*par).a_over_M, (*par).N2_PuncSeff, (*par).prec, (*par).eta, (int)(*par).m, N1, N2 );
 		}
 		else
-			sprintf((*par).SimName, "spin_%d/Re_s_%3.5f_Im_s_%3.5f/M_Omega0_%3.5f/r0_over_M_%3.5f_a_over_M_%2.2f/nbar_%d/N_input_%d/Prec_%lf/eta_%f/m_%d/SVN_N1_%d_N2_%d/", (*par).spin, creal((*par).s),cimag((*par).s), M_Omega0, (*par).r0_over_M, (*par).a_over_M, (*par).nbar, (*par).N2_PuncSeff, (*par).prec, (*par).eta, (int)(*par).m, N1, N2 );
+			sprintf((*par).SimName, "spin_%d/Re_s_%3.5f_Im_s_%3.5f/M_Omega0_%3.5f/r0_over_M_%3.5f_a_over_M_%2.2f/nbar_%d/N_input_%d/Prec_%lf/eta_%f/m_%d/SVN_N1_%d_N2_%d/", (*par).spin, creal((*par).s),cimag((*par).s), (*par).M_Omega0, (*par).r0_over_M, (*par).a_over_M, (*par).nbar, (*par).N2_PuncSeff, (*par).prec, (*par).eta, (int)(*par).m, N1, N2 );
 	}
 	else
-		sprintf((*par).SimName, "spin_%d/Re_s_%3.5f_Im_s_%3.5f/M_Omega0_%3.5f/r0_over_M_%3.5f_a_over_M_%2.2f/TestFunction/m_%d/SVN_N1_%d_N2_%d/", (*par).spin, creal((*par).s),cimag((*par).s), M_Omega0, (*par).r0_over_M, (*par).a_over_M,  (int)(*par).m, N1, N2 );
+		sprintf((*par).SimName, "spin_%d/Re_s_%3.5f_Im_s_%3.5f/M_Omega0_%3.5f/r0_over_M_%3.5f_a_over_M_%2.2f/TestFunction/m_%d/SVN_N1_%d_N2_%d/", (*par).spin, creal((*par).s),cimag((*par).s), (*par).M_Omega0, (*par).r0_over_M, (*par).a_over_M,  (int)(*par).m, N1, N2 );
 
 	if((*par).rho_min!=0)
-		sprintf((*par).SimName, "spin_%d/Re_s_%3.5f_Im_s_%3.5f/M_Omega0_%3.5f/r0_over_M_%3.5f_a_over_M_%2.2f/rho_min_%f/m_%d/SVN_N1_%d_N2_%d/", (*par).spin, creal((*par).s),cimag((*par).s), M_Omega0, (*par).r0_over_M, (*par).a_over_M,  (*par).rho_min,(int)(*par).m, N1, N2 );
+		sprintf((*par).SimName, "spin_%d/Re_s_%3.5f_Im_s_%3.5f/M_Omega0_%3.5f/r0_over_M_%3.5f_a_over_M_%2.2f/rho_min_%f/m_%d/SVN_N1_%d_N2_%d/", (*par).spin, creal((*par).s),cimag((*par).s), (*par).M_Omega0, (*par).r0_over_M, (*par).a_over_M,  (*par).rho_min,(int)(*par).m, N1, N2 );
 	
 
 
