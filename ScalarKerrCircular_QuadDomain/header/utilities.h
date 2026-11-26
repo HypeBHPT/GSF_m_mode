@@ -9,6 +9,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <sys/utsname.h>
+#include <assert.h>
 
 #ifdef _OPENMP
 #include <omp.h>

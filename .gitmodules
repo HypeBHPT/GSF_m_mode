@@ -1,0 +1,3 @@
+[submodule "ScalarKerrCircular_QuadDomain/ExternalCodes/ScalarFieldKerr_EffectiveSource"]
+	path = ScalarKerrCircular_QuadDomain/ExternalCodes/ScalarFieldKerr_EffectiveSource
+	url = https://github.com/barrywardell/EffectiveSource.git

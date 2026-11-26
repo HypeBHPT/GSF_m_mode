@@ -1,9 +1,9 @@
 #include "Solve_PDE.h"
 
-void get_InitialGuess(parameters par, double *X){
+void get_InitialGuess(parameters *par, double *X){
 
 //-------ZERO VECTOR-----------------------------------
-	fill0_dvector(X, 0, par.ntotal);
+	fill0_dvector(X, 0, (*par).ntotal);
 
 //-------READ FROM FILE-----------------------------------
  // input_Solution(par, X);
@@ -11,12 +11,12 @@ void get_InitialGuess(parameters par, double *X){
 
   int iDom;
   for(iDom=0; iDom<nDom; iDom++){
-    int j1, j2, N1=par.N1[iDom], N2=par.N2[iDom];
+    int j1, j2, N1=(*par).N1[iDom], N2=(*par).N2[iDom];
     for(j1=0; j1<=N1; j1++){
       for(j2=0; j2<=N2; j2++){
         int indx_Re_phi = Index(par, iDom, 0,  j1,j2), indx_Im_phi = Index(par, iDom, 1,  j1,j2);
-        double chi_1 = par.grid_chi_1[iDom][j1], 
-               chi_2 = par.grid_chi_2[iDom][j2];
+        double chi_1 = (*par).grid_chi_1[iDom][j1], 
+               chi_2 = (*par).grid_chi_2[iDom][j2];
         func_derivs_2D sigma, y;
 
         
@@ -36,7 +36,7 @@ void get_InitialGuess(parameters par, double *X){
   return;
 }
 //-------------------------------------------------------------------------------
-void input_Solution(parameters par, double *X){
+void input_Solution(parameters *par, double *X){
   
   
   //------------REFERENCE SIMULATION DATA-------------------------------------------------
@@ -54,8 +54,8 @@ void input_Solution(parameters par, double *X){
   char grid1_read[50], grid2_read[50];
   
   for(iDom=0; iDom<nDom; iDom++){
-    N1 = par.N1[iDom];
-    N2 = par.N2[iDom];
+    N1 = (*par).N1[iDom];
+    N2 = (*par).N2[iDom];
     for(iF=0; iF<nFields; iF++){
     
       sprintf(fn, "InputData/%s/ChebSolution_dom_%d_fields_%d.dat",RefSim, iDom, iF); 
@@ -89,10 +89,10 @@ void input_Solution(parameters par, double *X){
       }         
       
       for(j1=0; j1<=N1; j1 ++){
-        double chi_1 = par.grid_chi_1[iDom][j1];
+        double chi_1 = (*par).grid_chi_1[iDom][j1];
   	     
         for(j2=0; j2<=N2; j2 ++){
-          double chi_2 = par.grid_chi_2[iDom][j2];
+          double chi_2 = (*par).grid_chi_2[iDom][j2];
 
           int Indx = Index(par, iDom, iF, j1, j2);
           X[Indx]= Clenshaw_Chebyshev_2D(c, N1read, N2read, chi_1, chi_2);	
@@ -104,14 +104,14 @@ void input_Solution(parameters par, double *X){
     }
   }
   
-//   X[par.Ntotal-1] = Omega_read;
-//   X[par.Ntotal] = 1.-gamma;
-// //   printf("%f, %f\n", X[par.Ntotal-1], X[par.Ntotal]);
+//   X[(*par).Ntotal-1] = Omega_read;
+//   X[(*par).Ntotal] = 1.-gamma;
+// //   printf("%f, %f\n", X[(*par).Ntotal-1], X[(*par).Ntotal]);
 // //   exit(1);
 
 }
 //--------------------------------------------------------------------
-void get_InitialGuess_test(parameters par, double *X){
+void get_InitialGuess_test(parameters *par, double *X){
     
     //-------test function VECTOR-----------------------------------
     int j1, j2;
@@ -120,14 +120,14 @@ void get_InitialGuess_test(parameters par, double *X){
     func_derivs_2D sigma, y;
     func_sigma_derivs_2D f,g;
    
-    fill0_dvector(X, 0, par.ntotal);
+    fill0_dvector(X, 0, (*par).ntotal);
     
     for(iDom=0; iDom<nDom; iDom++){
-        int N1=par.N1[iDom], N2=par.N2[iDom];
+        int N1=(*par).N1[iDom], N2=(*par).N2[iDom];
         for(j1=0; j1<=N1; j1++){
             for(j2=0; j2<=N2; j2++){
-                chi_1 = par.grid_chi_1[iDom][j1];
-                chi_2 = par.grid_chi_2[iDom][j2];
+                chi_1 = (*par).grid_chi_1[iDom][j1];
+                chi_2 = (*par).grid_chi_2[iDom][j2];
                 
                 get_sigma( par, iDom, chi_1, chi_2, &sigma);
                 get_y( par, iDom, chi_1, chi_2, &y);

@@ -11,14 +11,13 @@ int main()
 	
 	
 	double start_time, final_time;	
-	double r0_over_M_Schwarzschild = 10, 
-		   M_Omega0 = pow(r0_over_M_Schwarzschild, -3./2), 
-		   a_over_M = 0.;
+	double r0_over_M = 10, //Particle's orbital radius (Boyer-Lindquist) in units of M
+		   a_over_M = 0.;  //Black hole spin, signed: a > 0 prograde, a < 0 retrograde orbit (Omega_phi > 0)
 
 	start_time = omp_get_wtime();
 	int n_omp = omp_get_max_threads();
 
-	int nbar = 100000;//NAN; //Order of Puncture Scheme: use NAN for Barry's implementation; otherwise integrals will use Patrick's implementation
+	int nbar = 2; //Order of Puncture Scheme in Patrick's implementation (used only with PUNCTURE_FLAG = 1, see set_parameters)
 	int N = 50; //Order of numerical resolution (assuming same N in all domains and all directions)
 	int	m=2; //Azimutal Mode
 	
@@ -46,7 +45,7 @@ int main()
 						double  *X;
 						// //Read Parameters----------------------------------
 						
-						set_parameters(&par, N, nbar, m, M_Omega0, a_over_M);						
+						set_parameters(&par, N, nbar, m, r0_over_M, a_over_M);						
 						par.fout = stdout;
 
 						
@@ -59,18 +58,17 @@ int main()
 						
 					
 						if(par.TEST_Func_FLAG==0){
-							if(par.nbar==100000){ 
+							if(par.PUNCTURE_FLAG==0){ 
 								get_Puncture_EffectiveSource(&par);
-								exit(-1);
 							}
 							else {							
 								load_EffectiveSource(&par);
 								load_Puncture_at_Boundary(&par);								
 							}
-							output_Puncture_at_Boundary(par);	
-							output_EffectiveSource(par);
+							output_Puncture_at_Boundary(&par);	
+							output_EffectiveSource(&par);
 							if(par.rho_min!=0){
-								output_PunctureField(par);
+								output_PunctureField(&par);
 								free_puncture_domain(&par);
 								free_external_data(&par);
 								exit(-1);
@@ -83,34 +81,34 @@ int main()
 
 						//Solve individual angular mode-----------------------   
 						X  = dvector(0, par.Ntotal);
-						get_InitialGuess(par, X); //initialise solution field
+						get_InitialGuess(&par, X); //initialise solution field
 						//------------
 
 
 						
 						double  start_time_solver, final_time_solver;
 						start_time_solver = clock(); //Start measuring time	
-						int Newton_iter = solve_equations(par, X);
+						int Newton_iter = solve_equations(&par, X);
 						
 						final_time_solver = clock(); //Stop measuring time					
 						fprintf(par.fout, "Time= %3.3e s (Newton Iteration = %d)\n\n", (final_time_solver-start_time_solver)/CLOCKS_PER_SEC, Newton_iter);
 						// -----------------------------------------------------------------------------------------------	
 
 						//OUTPUT SOLUTION-------------------------------------------------------------------------------	
-						output_Solution(par, X);
-						output_SpecCoef(par, X);	
-						output_SelfForce(par, X);
+						output_Solution(&par, X);
+						output_SpecCoef(&par, X);	
+						output_SelfForce(&par, X);
 						if(par.TEST_Func_FLAG==1){
-							output_test_function(par);
-							output_test_function_error(par, X);
+							output_test_function(&par);
+							output_test_function_error(&par, X);
 						}	
 						
-						// output_SolutionChebyshevPostProc(par, X);
-						// output_Toy2ndSource(par, X, N, N_min, N_max, delta_N, m, m_min, m_max);
-						// output_FieldParticle(par, X);
-						// output_SolutionDerivatives(par, X);
-						// output_DifferentialOperator(par, X);
-						// output_F_of_X(par, X);
+						// output_SolutionChebyshevPostProc(&par, X);
+						// output_Toy2ndSource(&par, X, N, N_min, N_max, delta_N, m, m_min, m_max);
+						// output_FieldParticle(&par, X);
+						// output_SolutionDerivatives(&par, X);
+						// output_DifferentialOperator(&par, X);
+						// output_F_of_X(&par, X);
 						
 						
 						
@@ -131,5 +129,5 @@ int main()
 	printf("number of threads = %d, Total time = %3.5e s\n", n_omp, final_time-start_time);
 
 
-	return 1;
+	return 0; // success (job scripts test the exit status)
 }

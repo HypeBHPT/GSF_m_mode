@@ -14,7 +14,7 @@ double get_clm(int l, int m){
   return c_lm;
 }
 //----------------------------------------------------------------------------------------
-double complex Get_phi_From_hyp_phi(parameters par, double sigma, double y, int FLAG_NS,  double complex hyp_phi){
+double complex Get_phi_From_hyp_phi(parameters *par, double sigma, double y, int FLAG_NS,  double complex hyp_phi){
   
   double complex phi, Z, dlnZdsigma, dlnZ;  
   func_Z(par, sigma, y, FLAG_NS,  &Z, &dlnZdsigma, &dlnZ);
@@ -37,16 +37,16 @@ complex_derivs_2D get_complex_dervs_conjugate(complex_derivs_2D z){
   return conj_z;
 }
 //----------------------------------------------------------------------------------------
-void Get_SelfForce_Ft_m(parameters par, double *X, double complex *Ft_m_bulk, double complex *Ft_m_equator){
+void Get_SelfForce_Ft_m(parameters *par, double *X, double complex *Ft_m_bulk, double complex *Ft_m_equator){
   //NOTE: EXPRESSION FOR A SINGLE m>0
   //NOTE: OUTPUT WILL TAKE INTO ACCOUNT THE CONTRIBUTIONS FROM m AND -m
-  int idom_part = par.Dom_ptcl, N1, N2,  j1, j2;
-  double **Re_Sol, **Re_c, **Im_Sol, **Im_c, q =par.q, lambda=par.lambda_over_M;
-  double complex phi_hyp_bulk, phi_hyp_equator, phi_bulk,  s=par.s;
+  int idom_part = (*par).Dom_ptcl, N1, N2,  j1, j2;
+  double **Re_Sol, **Re_c, **Im_Sol, **Im_c, q =(*par).q, lambda=(*par).lambda_over_M;
+  double complex phi_hyp_bulk, phi_hyp_equator, phi_bulk,  s=(*par).s;
 
 
-  N1=par.N1[idom_part];
-  N2=par.N2[idom_part];
+  N1=(*par).N1[idom_part];
+  N2=(*par).N2[idom_part];
   
   Re_Sol=dmatrix(0, N1, 0, N2); 
   Re_c=dmatrix(0,N1, 0, N2);
@@ -67,14 +67,14 @@ void Get_SelfForce_Ft_m(parameters par, double *X, double complex *Ft_m_bulk, do
     }
   }
 
-  Chebyshev_Coefficients_2D(Re_Sol, Re_c, N1, par.grid_1[idom_part], N2, par.grid_2[idom_part]);
-  Chebyshev_Coefficients_2D(Im_Sol, Im_c, N1, par.grid_1[idom_part], N2, par.grid_2[idom_part]);
+  Chebyshev_Coefficients_2D(Re_Sol, Re_c, N1, (*par).grid_1[idom_part], N2, (*par).grid_2[idom_part]);
+  Chebyshev_Coefficients_2D(Im_Sol, Im_c, N1, (*par).grid_1[idom_part], N2, (*par).grid_2[idom_part]);
   
   phi_hyp_bulk = Clenshaw_Chebyshev_2D(Re_c, N1, N2, 0., -1.) + I*Clenshaw_Chebyshev_2D(Im_c, N1, N2, 0., -1.);
   phi_hyp_equator = Clenshaw_Chebyshev_2D(Re_c, N1, N2, 1., -1.) + I*Clenshaw_Chebyshev_2D(Im_c, N1, N2, 1., -1.);
 
-  phi_bulk = Get_phi_From_hyp_phi(par, par.sigma0, 0., 1, phi_hyp_bulk);
-  phi_hyp_equator = Get_phi_From_hyp_phi(par, par.sigma0, 0., 1, phi_hyp_equator);
+  phi_bulk = Get_phi_From_hyp_phi(par, (*par).sigma0, 0., 1, phi_hyp_bulk);
+  phi_hyp_equator = Get_phi_From_hyp_phi(par, (*par).sigma0, 0., 1, phi_hyp_equator);
 
   *Ft_m_bulk = q/lambda * s * phi_bulk ;
   *Ft_m_equator = q/lambda * s * phi_hyp_equator;
@@ -86,27 +86,27 @@ void Get_SelfForce_Ft_m(parameters par, double *X, double complex *Ft_m_bulk, do
 
 }
 //----------------------------------------------------------------------------------------
-void Get_SelfForce_Fr_m(parameters par, double *X, double complex *Fr_m_bulk, double complex *Fr_m_equator){
+void Get_SelfForce_Fr_m(parameters *par, double *X, double complex *Fr_m_bulk, double complex *Fr_m_equator){
   //NOTE: EXPRESSION FOR A SINGLE m>0
   //NOTE: OUTPUT WILL TAKE INTO ACCOUNT THE CONTRIBUTIONS FROM m AND -m
-  int idom_part = par.Dom_ptcl, N1, N2,  j1, j2;
+  int idom_part = (*par).Dom_ptcl, N1, N2,  j1, j2;
   double **Re_Sol, **Re_c, **Im_Sol, **Im_c, 
          **Re_Sol_sigma, **Re_c_sigma, **Im_Sol_sigma, **Im_c_sigma, H, dH_dsigma,
-         q =par.q, sigma0 =par.sigma0, sigma0_2 = sqr(sigma0), rh = par.rh_over_M;
-  double complex s=par.s, Z, dlnZ_dsig, dlnZ_dy, phi_hyp_bulk, phi_hyp_equator, phi_hyp_sigma_bulk, phi_hyp_sigma_equator;  
+         q =(*par).q, sigma0 =(*par).sigma0, sigma0_2 = sqr(sigma0), rh = (*par).rh_over_M;
+  double complex s=(*par).s, Z, dlnZ_dsig, dlnZ_dy, phi_hyp_bulk, phi_hyp_equator, phi_hyp_sigma_bulk, phi_hyp_sigma_equator;  
   func_Z(par, sigma0, 0., 1, &Z, &dlnZ_dsig, &dlnZ_dy);
   func_Height(par, sigma0, &H, &dH_dsigma);
   
   derivs_2D W;
-	allocate_derivs_2D(&W, par.ntotal);
+	allocate_derivs_2D(&W, (*par).ntotal);
   copy_X_to_W(par, X, W);	
 	Get_Derivatives(par, W);
 
   complex_derivs_2D Sol_x1x2;
   complex_sigma_derivs Sol_sigma_y;
 
-  N1=par.N1[idom_part];
-  N2=par.N2[idom_part];
+  N1=(*par).N1[idom_part];
+  N2=(*par).N2[idom_part];
   
   Re_Sol=dmatrix(0, N1, 0, N2);  Re_c=dmatrix(0,N1, 0, N2);
   Re_Sol_sigma=dmatrix(0, N1, 0, N2);  Re_c_sigma=dmatrix(0,N1, 0, N2);
@@ -136,11 +136,11 @@ void Get_SelfForce_Fr_m(parameters par, double *X, double complex *Fr_m_bulk, do
     }
   }
 
-  Chebyshev_Coefficients_2D(Re_Sol, Re_c, N1, par.grid_1[idom_part], N2, par.grid_2[idom_part]);
-  Chebyshev_Coefficients_2D(Im_Sol, Im_c, N1, par.grid_1[idom_part], N2, par.grid_2[idom_part]);
+  Chebyshev_Coefficients_2D(Re_Sol, Re_c, N1, (*par).grid_1[idom_part], N2, (*par).grid_2[idom_part]);
+  Chebyshev_Coefficients_2D(Im_Sol, Im_c, N1, (*par).grid_1[idom_part], N2, (*par).grid_2[idom_part]);
 
-  Chebyshev_Coefficients_2D(Re_Sol_sigma, Re_c_sigma, N1, par.grid_1[idom_part], N2, par.grid_2[idom_part]);
-  Chebyshev_Coefficients_2D(Im_Sol_sigma, Im_c_sigma, N1, par.grid_1[idom_part], N2, par.grid_2[idom_part]);
+  Chebyshev_Coefficients_2D(Re_Sol_sigma, Re_c_sigma, N1, (*par).grid_1[idom_part], N2, (*par).grid_2[idom_part]);
+  Chebyshev_Coefficients_2D(Im_Sol_sigma, Im_c_sigma, N1, (*par).grid_1[idom_part], N2, (*par).grid_2[idom_part]);
 
   phi_hyp_bulk = Clenshaw_Chebyshev_2D(Re_c, N1, N2, 0., -1.) + I*Clenshaw_Chebyshev_2D(Im_c, N1, N2, 0., -1.);
   phi_hyp_equator = Clenshaw_Chebyshev_2D(Re_c, N1, N2, 1., -1.) + I*Clenshaw_Chebyshev_2D(Im_c, N1, N2, 1., -1.);
@@ -155,7 +155,7 @@ void Get_SelfForce_Fr_m(parameters par, double *X, double complex *Fr_m_bulk, do
   free_dmatrix(Re_Sol_sigma,0, N1, 0, N2); free_dmatrix(Re_c_sigma, 0,N1, 0, N2);
   free_dmatrix(Im_Sol,0, N1, 0, N2); free_dmatrix(Im_c, 0,N1, 0, N2);
   free_dmatrix(Im_Sol_sigma,0, N1, 0, N2); free_dmatrix(Im_c_sigma, 0,N1, 0, N2);
-  free_derivs_2D(&W, par.ntotal);
+  free_derivs_2D(&W, (*par).ntotal);
 
   return;
 
@@ -191,20 +191,20 @@ void get_Puncture_EffectiveSource(parameters *par){
     
     chi_2 = get_grid( (*par).grid_2_PuncSeff, i2, N2 );
 
-    get_sigma(*par, idom_part, chi_1, chi_2, &sigma);    
-    func_r_of_sigma(*par, sigma.d0, &r, &dr_dsigma); 
+    get_sigma(par, idom_part, chi_1, chi_2, &sigma);    
+    func_r_of_sigma(par, sigma.d0, &r, &dr_dsigma); 
 
-    get_y(*par, idom_part, chi_1, chi_2, &y);
+    get_y(par, idom_part, chi_1, chi_2, &y);
     theta = acos(sqrt(y.d0)) ;
     struct coordinate xBL_coord = {.t = 0., .r = r, .theta = theta, .phi = 0.}; // field order in effsource.h is {t, r, theta, phi}
 
     effsource_calc_m(m, &xBL_coord, Punc_BL_Bound, dPunc_BL_Bound_dx, d2Punc_BL_Bound_dx2, Seff_BL); 
 
     // chi_2 = get_grid( (*par).grid_2_PuncSeff, i2, N2 );
-    // get_sigma(*par, idom_part, chi_1, chi_2, &sigma);    
-    // func_r_of_sigma(*par, sigma.d0, &r, &dr_dsigma); 
+    // get_sigma(par, idom_part, chi_1, chi_2, &sigma);    
+    // func_r_of_sigma(par, sigma.d0, &r, &dr_dsigma); 
 
-    // get_y(*par, idom_part, chi_1, chi_2, &y);
+    // get_y(par, idom_part, chi_1, chi_2, &y);
     // theta = acos(sqrt(y.d0)) ;   
     
     if( chi_2 == 1. ){ //Boundary points
@@ -213,19 +213,19 @@ void get_Puncture_EffectiveSource(parameters *par){
         dPunc_BL_dtheta_Bound_complex = dPunc_BL_Bound_dx[4] + I* dPunc_BL_Bound_dx[5], 
         dPunc_BL_dsigma_Bound_complex, dPunc_BL_dy_Bound_complex;   
 
-      Hyp_phi_Punc_Bound_complex = Get_HypFunc_From_BLFunc(*par, sigma.d0, y.d0, 1, Punc_BL_Bound_complex);  
-      get_HypDerv_from_BLDerv(*par, sigma.d0, y.d0, 1,  dPunc_BL_dr_Bound_complex, dPunc_BL_dtheta_Bound_complex, &dPunc_BL_dsigma_Bound_complex, &dPunc_BL_dy_Bound_complex);
-      get_Derivatives_HypFunc_From_BLFunc(*par, sigma.d0, y.d0, 1, Punc_BL_Bound_complex,dPunc_BL_dsigma_Bound_complex, dPunc_BL_dy_Bound_complex, &dHyp_phi_Punc_dsig_Bound_complex, &dHyp_phi_Punc_dy_Bound_complex);
+      Hyp_phi_Punc_Bound_complex = Get_HypFunc_From_BLFunc(par, sigma.d0, y.d0, 1, Punc_BL_Bound_complex);  
+      get_HypDerv_from_BLDerv(par, sigma.d0, y.d0, 1,  dPunc_BL_dr_Bound_complex, dPunc_BL_dtheta_Bound_complex, &dPunc_BL_dsigma_Bound_complex, &dPunc_BL_dy_Bound_complex);
+      get_Derivatives_HypFunc_From_BLFunc(par, sigma.d0, y.d0, 1, Punc_BL_Bound_complex,dPunc_BL_dsigma_Bound_complex, dPunc_BL_dy_Bound_complex, &dHyp_phi_Punc_dsig_Bound_complex, &dHyp_phi_Punc_dy_Bound_complex);
       
       Re_Hyp_Punc_Bound[i1] = creal(Hyp_phi_Punc_Bound_complex); Im_Hyp_Punc_Bound[i1] = cimag(Hyp_phi_Punc_Bound_complex);
       Re_dHyp_Punc_dsigma_Bound[i1] = creal(dHyp_phi_Punc_dsig_Bound_complex); Im_dHyp_Punc_dsigma_Bound[i1] = cimag(dHyp_phi_Punc_dsig_Bound_complex);
       Re_dHyp_Punc_dy_Bound[i1] = creal(dHyp_phi_Punc_dy_Bound_complex); Im_dHyp_Punc_dy_Bound[i1] = cimag(dHyp_phi_Punc_dy_Bound_complex);
     }
     Seff_BL_complex = Seff_BL[0] + I* Seff_BL[1];
-    printf("i1=%d, i2=%d, sigma = %3.5f, y = %3.5f, Re_Seff=%3.5e, Im_Seff=%3.5e\n", i1, i2, sigma.d0, y.d0, Seff_BL[0], Seff_BL[1]);
+    // printf("i1=%d, i2=%d, sigma = %3.5f, y = %3.5f, Re_Seff=%3.5e, Im_Seff=%3.5e\n", i1, i2, sigma.d0, y.d0, Seff_BL[0], Seff_BL[1]);
     
-    Hyp_Seff_complex = Get_HypFunc_From_BLFunc(*par, sigma.d0, y.d0, 1, Seff_BL_complex); 
-    Hyp_Seff_complex = Rescale_Source(*par, sigma.d0, y.d0, Hyp_Seff_complex);
+    Hyp_Seff_complex = Get_HypFunc_From_BLFunc(par, sigma.d0, y.d0, 1, Seff_BL_complex); 
+    Hyp_Seff_complex = Rescale_Source(par, sigma.d0, y.d0, Hyp_Seff_complex);
 
     
 
@@ -234,7 +234,7 @@ void get_Puncture_EffectiveSource(parameters *par){
     
     if((*par).rho_min!=0){
       double complex Punc_BL_Bound_complex = Punc_BL_Bound[0] + I* Punc_BL_Bound[1],
-                    Hyp_phi_Punc_complex = Get_HypFunc_From_BLFunc(*par, sigma.d0, y.d0, 1, Punc_BL_Bound_complex); 
+                    Hyp_phi_Punc_complex = Get_HypFunc_From_BLFunc(par, sigma.d0, y.d0, 1, Punc_BL_Bound_complex); 
             
     
       Re_Hyp_Punc[i1][i2] = creal(Hyp_phi_Punc_complex); 
@@ -247,7 +247,7 @@ void get_Puncture_EffectiveSource(parameters *par){
   }
   
  }
- pause();
+ // pause();
  
  
 
@@ -260,13 +260,13 @@ void get_Puncture_EffectiveSource(parameters *par){
  (*par).Re_cheb_phi_Punc_y = dvector(0, N1); Chebyshev_Coefficients(Re_dHyp_Punc_dy_Bound, (*par).Re_cheb_phi_Punc_y, N1, (*par).grid_1_PuncSeff);
  (*par).Im_cheb_phi_Punc_y = dvector(0, N1); Chebyshev_Coefficients(Im_dHyp_Punc_dy_Bound, (*par).Im_cheb_phi_Punc_y, N1, (*par).grid_1_PuncSeff);
  
- (*par).Re_cheb_Seff = dmatrix(0, N1, 0, N2); Chebyshev_Coefficients_2D(Re_Hyp_Seff, (*par).Re_cheb_Seff, N1, (*par).grid_1_PuncSeff, N2, (*par).grid_2_PuncSeff); output_Seff_SpecCoef(*par, Re_Hyp_Seff, "Re_Hyp_Seff");
- (*par).Im_cheb_Seff = dmatrix(0, N1, 0, N2); Chebyshev_Coefficients_2D(Im_Hyp_Seff, (*par).Im_cheb_Seff, N1, (*par).grid_1_PuncSeff, N2, (*par).grid_2_PuncSeff); output_Seff_SpecCoef(*par, Im_Hyp_Seff, "Im_Hyp_Seff");
+ (*par).Re_cheb_Seff = dmatrix(0, N1, 0, N2); Chebyshev_Coefficients_2D(Re_Hyp_Seff, (*par).Re_cheb_Seff, N1, (*par).grid_1_PuncSeff, N2, (*par).grid_2_PuncSeff); output_Seff_SpecCoef(par, Re_Hyp_Seff, "Re_Hyp_Seff");
+ (*par).Im_cheb_Seff = dmatrix(0, N1, 0, N2); Chebyshev_Coefficients_2D(Im_Hyp_Seff, (*par).Im_cheb_Seff, N1, (*par).grid_1_PuncSeff, N2, (*par).grid_2_PuncSeff); output_Seff_SpecCoef(par, Im_Hyp_Seff, "Im_Hyp_Seff");
  
  if((*par).rho_min!=0){    
-    (*par).Re_cheb_PuncField = dmatrix(0, N1, 0, N2); Chebyshev_Coefficients_2D(Re_Hyp_Punc, (*par).Re_cheb_PuncField, N1, (*par).grid_1_PuncSeff, N2, (*par).grid_2_PuncSeff); output_Seff_SpecCoef(*par, Re_Hyp_Punc, "Re_Hyp_Punc");
-    (*par).Im_cheb_PuncField = dmatrix(0, N1, 0, N2); Chebyshev_Coefficients_2D(Im_Hyp_Punc, (*par).Im_cheb_PuncField, N1, (*par).grid_1_PuncSeff, N2, (*par).grid_2_PuncSeff); output_Seff_SpecCoef(*par, Im_Hyp_Punc, "Im_Hyp_Punc");
-    Check_Seff_from_Punc(*par);
+    (*par).Re_cheb_PuncField = dmatrix(0, N1, 0, N2); Chebyshev_Coefficients_2D(Re_Hyp_Punc, (*par).Re_cheb_PuncField, N1, (*par).grid_1_PuncSeff, N2, (*par).grid_2_PuncSeff); output_Seff_SpecCoef(par, Re_Hyp_Punc, "Re_Hyp_Punc");
+    (*par).Im_cheb_PuncField = dmatrix(0, N1, 0, N2); Chebyshev_Coefficients_2D(Im_Hyp_Punc, (*par).Im_cheb_PuncField, N1, (*par).grid_1_PuncSeff, N2, (*par).grid_2_PuncSeff); output_Seff_SpecCoef(par, Im_Hyp_Punc, "Im_Hyp_Punc");
+    Check_Seff_from_Punc(par);
     free_dmatrix(Re_Hyp_Punc, 0, N1, 0, N2); free_dmatrix(Im_Hyp_Punc, 0, N1, 0, N2);
   }
  
@@ -284,7 +284,7 @@ void get_Puncture_EffectiveSource(parameters *par){
  return;
 }
 //----------------------------------------------------------------------------------------
-double complex Get_HypFunc_From_BLFunc(parameters par, double sigma, double y, int FLAG_NS, double complex BL_Func){
+double complex Get_HypFunc_From_BLFunc(parameters *par, double sigma, double y, int FLAG_NS, double complex BL_Func){
   
 
   double complex HypFunc, Z, dlnZ_dsigma, dlnZ_dy;
@@ -295,7 +295,7 @@ double complex Get_HypFunc_From_BLFunc(parameters par, double sigma, double y, i
   return HypFunc;
  }
  //----------------------------------------------------------------------------------------
-void get_HypDerv_from_BLDerv(parameters par, double sigma, double y, int FLAG_NS,  double complex d_phi_dr, double complex d_phi_dtheta, double complex *d_phi_dsigma, double complex *d_phi_dy){
+void get_HypDerv_from_BLDerv(parameters *par, double sigma, double y, int FLAG_NS,  double complex d_phi_dr, double complex d_phi_dtheta, double complex *d_phi_dsigma, double complex *d_phi_dy){
   double r, dr_dsigma, theta = FLAG_NS*acos(sqrt(y)), cos_theta = cos(theta), sin_theta = sin(theta);
   
   func_r_of_sigma(par, sigma, &r, &dr_dsigma);
@@ -307,7 +307,7 @@ void get_HypDerv_from_BLDerv(parameters par, double sigma, double y, int FLAG_NS
   return;
 }
  //----------------------------------------------------------------------------------------
- void get_Derivatives_HypFunc_From_BLFunc(parameters par, double sigma, double y, int FLAG_NS,
+ void get_Derivatives_HypFunc_From_BLFunc(parameters *par, double sigma, double y, int FLAG_NS,
                      double complex BL_Func, double complex dBL_Func_dsigma, double complex dBL_Func_dy,
                                           double complex *dHypFunc_dsigma, double complex *dHypFunc_dy){   
  
@@ -321,7 +321,7 @@ void get_HypDerv_from_BLDerv(parameters par, double sigma, double y, int FLAG_NS
    return;
   }
   //----------------------------------------------------------------------------------------
- double complex Rescale_Source(parameters par, double sigma, double y, double complex SourceIn){
+ double complex Rescale_Source(parameters *par, double sigma, double y, double complex SourceIn){
    
  
    double complex SourceOut;
@@ -334,10 +334,10 @@ void get_HypDerv_from_BLDerv(parameters par, double sigma, double y, int FLAG_NS
    return SourceOut;
   }
   //----------------------------------------------------------------------------------------
-void Check_Seff_from_Punc(parameters par){
-  int Ntotal = par.Ntotal,
-      N1_PuncSeff = par.N1_PuncSeff, N2_PuncSeff = par.N2_PuncSeff, idom = par.Dom_ptcl,
-      N1 = par.N1[idom], N2=par.N2[idom], i1, i2;
+void Check_Seff_from_Punc(parameters *par){
+  int Ntotal = (*par).Ntotal,
+      N1_PuncSeff = (*par).N1_PuncSeff, N2_PuncSeff = (*par).N2_PuncSeff, idom = (*par).Dom_ptcl,
+      N1 = (*par).N1[idom], N2=(*par).N2[idom], i1, i2;
   
   func_derivs_2D sigma, y;
 
@@ -352,22 +352,22 @@ void Check_Seff_from_Punc(parameters par){
 
   FILE *fp_seff, *fp_Apunc, *fp_error;
   char fn_seff[900], fn_Apunc[900], fn_error[900];
-  sprintf(fn_seff, "data/%s/Seff_in_SolverGrid.dat", par.SimName);
+  sprintf(fn_seff, "data/%s/Seff_in_SolverGrid.dat", (*par).SimName);
   fp_seff = fopen(fn_seff, "w");
   fprintf(fp_seff, "#1: chi1\t 2:chi2\t 3: chi1\t 4:chi2\t 5:Re(Seff)\t 6:Im(Seff)\n");
 
-  sprintf(fn_Apunc, "data/%s/A_Punc_in_SolverGrid.dat", par.SimName);
+  sprintf(fn_Apunc, "data/%s/A_Punc_in_SolverGrid.dat", (*par).SimName);
   fp_Apunc = fopen(fn_Apunc, "w");
   fprintf(fp_Apunc, "#1: chi1\t 2:chi2\t 3: sigma\t 4:y\t 5:Re(Punc)\t 6:Im(Punc)\n");
 
-  sprintf(fn_error, "data/%s/Error_Seff_Apunc.dat", par.SimName);
+  sprintf(fn_error, "data/%s/Error_Seff_Apunc.dat", (*par).SimName);
   fp_error = fopen(fn_error, "w");
   fprintf(fp_error, "#1: chi1\t 2:chi2\t 3: sigma\t 4:y\t 5:Re(Error)\t 6:Im(Error)\n");
 
       for(i1=0; i1<=N1; i1++){
-        double chi_1 = par.grid_chi_1[idom][i1];
+        double chi_1 = (*par).grid_chi_1[idom][i1];
         for(i2=0; i2<=N2; i2++){
-          double chi_2 = par.grid_chi_2[idom][i2];
+          double chi_2 = (*par).grid_chi_2[idom][i2];
           get_sigma(par, idom, chi_1, chi_2, &sigma);
           get_y(par, idom, chi_1, chi_2, &y);
           int Indx_Re = Index(par, idom, 0, i1, i2),
@@ -376,14 +376,14 @@ void Check_Seff_from_Punc(parameters par){
   
           
         
-          X_Punc[Indx_Re] = Clenshaw_Chebyshev_2D(par.Re_cheb_PuncField, N1_PuncSeff, N2_PuncSeff, chi_1, chi_2) + sigma.d0; 
-          X_Punc[Indx_Im] = Clenshaw_Chebyshev_2D(par.Im_cheb_PuncField, N1_PuncSeff, N2_PuncSeff, chi_1, chi_2) + y.d0; 
+          X_Punc[Indx_Re] = Clenshaw_Chebyshev_2D((*par).Re_cheb_PuncField, N1_PuncSeff, N2_PuncSeff, chi_1, chi_2) + sigma.d0; 
+          X_Punc[Indx_Im] = Clenshaw_Chebyshev_2D((*par).Im_cheb_PuncField, N1_PuncSeff, N2_PuncSeff, chi_1, chi_2) + y.d0; 
 
           
 
           
-          Seff[Indx_Re] = Clenshaw_Chebyshev_2D(par.Re_cheb_Seff, N1_PuncSeff, N2_PuncSeff, chi_1, chi_2); 
-          Seff[Indx_Im] = Clenshaw_Chebyshev_2D(par.Im_cheb_Seff, N1_PuncSeff, N2_PuncSeff, chi_1, chi_2); 
+          Seff[Indx_Re] = Clenshaw_Chebyshev_2D((*par).Re_cheb_Seff, N1_PuncSeff, N2_PuncSeff, chi_1, chi_2); 
+          Seff[Indx_Im] = Clenshaw_Chebyshev_2D((*par).Im_cheb_Seff, N1_PuncSeff, N2_PuncSeff, chi_1, chi_2); 
 
 
           fprintf(fp_seff, "%3.15e\t %3.15e\t %3.15e\t %3.15e\t %3.15e\t %3.15e\n", chi_1, chi_2, sigma.d0, y.d0, Seff[Indx_Re], Seff[Indx_Im]);
@@ -398,9 +398,9 @@ void Check_Seff_from_Punc(parameters par){
   
 
   for(i1=0; i1<=N1; i1++){
-    double chi_1 = par.grid_chi_1[idom][i1];
+    double chi_1 = (*par).grid_chi_1[idom][i1];
     for(i2=0; i2<=N2; i2++){
-      double chi_2 = par.grid_chi_2[idom][i2];
+      double chi_2 = (*par).grid_chi_2[idom][i2];
       get_sigma(par, idom, chi_1, chi_2, &sigma);
       get_y(par, idom, chi_1, chi_2, &y);
       int Indx_Re = Index(par, idom, 0, i1, i2),
