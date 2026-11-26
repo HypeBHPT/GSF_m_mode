@@ -14,13 +14,6 @@ CFLAGS =-Wall -I$(INCD) -O3
 #Libraries (Math)
 LIBS=-fopenmp
 
-#GSL (elliptic integrals in kerr-circular.c, Barry Wardell's effective source).
-#gsl-config must be in the PATH (e.g. after "module load gsl"); otherwise set GSL_CFLAGS/GSL_LIBS by hand,
-#e.g. GSL_CFLAGS = -I<gsl>/include and GSL_LIBS = -L<gsl>/lib -lgsl -lgslcblas
-GSL_CFLAGS = $(shell gsl-config --cflags)
-GSL_LIBS   = $(shell gsl-config --libs)
-CFLAGS += $(GSL_CFLAGS)
-LIBS   += $(GSL_LIBS)
 
 #Band LU for the FD preconditioner: LAPACK (dgbtrf/dgbtrs) if USE_LAPACK = 1,
 #otherwise the Numerical Recipes routines bandec/banbks (no external library). Override with: make USE_LAPACK=0
@@ -39,7 +32,7 @@ DEPS = $(INCD)/$(wildcard *.h)
 
 
 #set of source .c files
-SRC = kerr-circular.c load_data.c test_routines.c SelfForce_Functions.c parameters.c Coordinates.c IndexRoutines.c hyperboloidal_functions.c solve_equations.c derivatives.c FieldEqs.c Allocate.c get_InitialGuess.c debug.c newton.c newton_direct.c output.c Solve_PDE.c spectral_utilities.c utilities.c FuncAndJacobian.c
+SRC = load_data.c test_routines.c parameters.c Coordinates.c IndexRoutines.c hyperboloidal_functions.c solve_equations.c derivatives.c FieldEqs.c Allocate.c get_InitialGuess.c debug.c newton.c newton_direct.c output.c Solve_PDE.c spectral_utilities.c utilities.c FuncAndJacobian.c
   
 #set of object .o files
 OBJS = $(SRC:.c=.o)

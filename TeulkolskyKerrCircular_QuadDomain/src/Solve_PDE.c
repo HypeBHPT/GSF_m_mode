@@ -17,10 +17,8 @@ int main()
 	start_time = omp_get_wtime();
 	int n_omp = omp_get_max_threads();
 
-	int nbar = -1; //Order of Puncture Scheme: nbar < 0 for Barry's implementation; otherwise integer nbar >= 0 will use Patrick's implementation
 	int N = 15; //Order of numerical resolution (assuming same N in all domains and all directions)
 	int	m=2; //Azimutal Mode
-	printf("Setting parameters for nbar = %d\n", nbar);
 	
 	// int m_min =2 , m_max =2, delta_m=1;	
 	// double a_min, a_max, delta_a;
@@ -45,25 +43,20 @@ int main()
 						double  *X;
 						// //Read Parameters----------------------------------
 						
-						set_parameters(&par, N, nbar, m, r0_over_M, a_over_M);						
+						set_parameters(&par, N, m, r0_over_M, a_over_M);						
 						par.fout = stdout;
 
 						
 					
 						
 						//------------------------------------------------- 
-						printf("Solving a_over_M = %lf, M_Omega0 = %lf, r0_over_M = %lf, m = %d, nbar = %d, N=%d, on thread = %d (%d)\n", par.a_over_M, par.M_Omega0, par.r0_over_M, par.m, par.nbar, N, par.i_omp, n_omp ); 
-						fprintf(par.fout, "a_over_M = %lf, m = %d\t nbar_max =%d\t Data for N=%d\n", par.a_over_M, m, nbar, N);
+						printf("Solving a_over_M = %lf, M_Omega0 = %lf, r0_over_M = %lf, m = %d, N=%d, on thread = %d (%d)\n", par.a_over_M, par.M_Omega0, par.r0_over_M, par.m, N, par.i_omp, n_omp ); 
+						fprintf(par.fout, "a_over_M = %lf, m = %d\t Data for N=%d\n", par.a_over_M, m, N);
 
 						
 					
 						if(par.TEST_Func_FLAG==0){
-							if(par.nbar < 0) 
-								get_Puncture_EffectiveSource(&par);
-							else {							
-								load_EffectiveSource(&par);
-								load_Puncture_at_Boundary(&par);								
-							}
+							// Puncture and effective source for s = -2: not implemented yet (set_parameters stops before this point)
 							output_Puncture_at_Boundary(&par);	
 							output_EffectiveSource(&par);
 							if(par.rho_min!=0){
@@ -96,7 +89,6 @@ int main()
 						//OUTPUT SOLUTION-------------------------------------------------------------------------------	
 						output_Solution(&par, X);
 						output_SpecCoef(&par, X);	
-						output_SelfForce(&par, X);
 						if(par.TEST_Func_FLAG==1){
 							output_test_function(&par);
 							output_test_function_error(&par, X);

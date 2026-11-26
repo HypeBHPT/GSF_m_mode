@@ -998,38 +998,6 @@ void output_PunctureField(parameters *par){
 
 
 //-------------------------------------------------------------------------------
-void output_SelfForce(parameters *par, double *X){
-  //NOTE: OUTPUT TAKES INTO ACCOUNT THE CONTRIBUTIONS FROM m AND -m
-  FILE *fp;
-  char fn[500];
-  sprintf(fn, "data/%s/Ft_m.dat",(*par).SimName);
-  fp = fopen(fn, "w");
-  double output_bulk, output_equator;
-
-  double complex Ft_m_bulk, Ft_m_equator;
-  Get_SelfForce_Ft_m(par, X, &Ft_m_bulk, &Ft_m_equator);
-  output_bulk = 2*creal(Ft_m_bulk);
-  output_equator = 2*creal(Ft_m_equator);
-
-  fprintf(fp, "#1: Re(Ft_m_bulk)\t 2: Re(Ft_m_equator)\n");
-  fprintf(fp, "%3.15e\t %3.15e\n", output_bulk, output_equator);
-  fclose(fp);
-
-  sprintf(fn, "data/%s/Fr_m.dat",(*par).SimName);
-  fp = fopen(fn, "w");
-
-  double complex Fr_m_bulk, Fr_m_equator;
-  Get_SelfForce_Fr_m(par, X, &Fr_m_bulk, &Fr_m_equator);
-  output_bulk    = (*par).m ==0?  creal(Fr_m_bulk) : 2*creal(Fr_m_bulk);
-  output_equator = (*par).m ==0?  creal(Fr_m_equator) : 2*creal(Fr_m_equator);
-
-  fprintf(fp, "#1: Re(Fr_m_bulk)\t 2: Re(Fr_m_equator)\n");
-  fprintf(fp, "%3.15e\t %3.15e\n", output_bulk, output_equator);
-  fclose(fp);
-
-  return;
-}
-//-------------------------------------------------------------------------------
 void output_DifferentialOperator(parameters *par, double *X){
   double *AX=dvector(0, (*par).Ntotal);
   A_of_X(par, X, AX);

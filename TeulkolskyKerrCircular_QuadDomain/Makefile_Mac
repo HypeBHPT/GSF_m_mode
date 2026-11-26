@@ -9,10 +9,10 @@ INCD = $(BASE)/header
 CC=gcc
 
 #Flags -I tells which directory to look for the .h files 
-CFLAGS =-Wall -I$(INCD) -O3 -I /opt/local/include/libomp -I /opt/local/include/gsl  -L /opt/local/lib/libomp -L/opt/local/lib -I/opt/local/include
+CFLAGS =-Wall -I$(INCD) -O3 -I /opt/local/include/libomp -L /opt/local/lib/libomp -L/opt/local/lib -I/opt/local/include
 
 #Libraries (Math)
-LIBS=-Xpreprocessor -fopenmp -lomp -lgsl -lgslcblas -lmpfr -lgmp
+LIBS=-Xpreprocessor -fopenmp -lomp -lmpfr -lgmp
 
 #Band LU for the FD preconditioner: LAPACK (dgbtrf/dgbtrs) if USE_LAPACK = 1,
 #otherwise the Numerical Recipes routines bandec/banbks (no external library). Override with: make USE_LAPACK=0
@@ -31,7 +31,7 @@ DEPS = $(INCD)/$(wildcard *.h)
 
 
 #set of source .c files
-SRC = kerr-circular.c load_data.c test_routines.c hyperboloidal_functions.c SelfForce_Functions.c parameters.c Coordinates.c IndexRoutines.c solve_equations.c derivatives.c FieldEqs.c Allocate.c get_InitialGuess.c debug.c newton.c newton_direct.c output.c Solve_PDE.c spectral_utilities.c utilities.c FuncAndJacobian.c
+SRC = load_data.c test_routines.c hyperboloidal_functions.c parameters.c Coordinates.c IndexRoutines.c solve_equations.c derivatives.c FieldEqs.c Allocate.c get_InitialGuess.c debug.c newton.c newton_direct.c output.c Solve_PDE.c spectral_utilities.c utilities.c FuncAndJacobian.c
   
 #set of object .o files
 OBJS = $(SRC:.c=.o)

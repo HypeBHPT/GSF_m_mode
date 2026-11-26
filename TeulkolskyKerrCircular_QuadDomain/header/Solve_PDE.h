@@ -4,7 +4,6 @@
 
 #include "utilities.h"
 #include "spectral_utilities.h"
-#include "effsource.h"
 
 #ifdef _OPENMP
 #include <omp.h>
@@ -62,9 +61,9 @@ typedef struct PARAMETERS{
 	
 	//---- HYPERBOLOIDAL SELF FORCE PARAMETERS
 	
-	int spin, m, nbar;
+	int spin, m;
 	int Dom_scri, Dom_bulk, Dom_ptcl, Dom_hrzn;
-	double q, a_over_M, kappa, r0_over_M, r_plus_over_M, r_minus_over_M, lambda_over_M, rh_over_M, rC_over_M, rho_0, rho_1, f0, E0, M_Omega0, L0_over_M, eta, WT_scale,
+	double a_over_M, kappa, r0_over_M, r_plus_over_M, r_minus_over_M, lambda_over_M, rh_over_M, rC_over_M, rho_0, rho_1, f0, E0, M_Omega0, L0_over_M, eta, WT_scale,
 	sigma0, sigma_minus, sigma_plus, sigma_hrz, sigma_Cauchy;
 
 
@@ -171,7 +170,7 @@ void output_test_function_error(parameters *par, double *X);
 void Check_Derivative(parameters *par, char *fn, int j1, int j2, derivs_2D W, int FLAG);
 
 // Routines in "parameters.c"
-void set_parameters(parameters *par, int N, int nbar, int m, double r0_over_M, double a_over_M);
+void set_parameters(parameters *par, int N, int m, double r0_over_M, double a_over_M);
 void set_Interfaces(parameters *par);
 void Check_Interfaces(parameters *par);
 
@@ -180,26 +179,10 @@ void get_Solution(parameters *par, double *X, derivs_2D Sol);
 int solve_equations(parameters *par, double *X);
 
 // Routines in "load_data.c"
-void read_header(parameters *par, FILE *fr, int *N1, int *N2);
-void load_Puncture_at_Boundary(parameters *par);
-void load_EffectiveSource(parameters *par);
 void free_external_data(parameters *par);
-void load_PunctureField(parameters *par);
 void free_puncture_domain(parameters *par);
 
 
-// Routines in "SelfForce_functions.c"
-double get_clm(int l, int m);
-complex_derivs_2D get_complex_dervs_conjugate(complex_derivs_2D z);
-double complex Get_phi_From_hyp_phi(parameters *par, double sigma, double y, int FLAG_NS, double complex V);
-void Get_SelfForce_Ft_m(parameters *par, double *X, double complex *Ft_m_bulk, double complex *Ft_m_equator);
-void Get_SelfForce_Fr_m(parameters *par, double *X, double complex *Fr_m_bulk, double complex *Fr_m_equator);
-void get_Puncture_EffectiveSource(parameters *par);
-double complex Get_HypFunc_From_BLFunc(parameters *par, double sigma, double y, int FLAG_NS, double complex BL_Func);
-void get_HypDerv_from_BLDerv(parameters *par, double sigma, double y, int FLAG_NS,  double complex d_phi_dr, double complex d_phi_dtheta, double complex *d_phi_dsigma, double complex *d_phi_dy);
-void get_Derivatives_HypFunc_From_BLFunc(parameters *par, double sigma, double y, int FLAG_NS, double complex BL_Func, double complex dBL_Func_dsigma, double complex dBL_Func_dy, double complex *dHypFunc_dsigma, double complex *dHypFunc_dy);
-double complex Rescale_Source(parameters *par, double sigma, double y,  double complex SourceIn);
-void Check_Seff_from_Punc(parameters *par);
 
  // Routines in "hyperboloidal_functions.c"
 void func_rho(parameters *par, double sigma, double *rho, double *drho_dsigma, double *d2rho_dsigma2);
@@ -334,7 +317,6 @@ void Get_RCM_Ordering(int n, int *ncols, int **cols, int *n_of_Index, int *Index
 void output_Solution(parameters *par, double *X);
 void output_SpecCoef(parameters *par, double *X);
 void output_SolutionChebyshevPostProc(parameters *par, double *X);
-void output_SelfForce(parameters *par, double *X);
 
 void output_F_of_X(parameters *par, double *X);
 void output_EffectiveSource(parameters *par);

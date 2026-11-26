@@ -1,6 +1,6 @@
 #include "Solve_PDE.h"
 
-void set_parameters(parameters *par, int N, int nbar, int m, double r0_over_M, double a_over_M){
+void set_parameters(parameters *par, int N, int m, double r0_over_M, double a_over_M){
 	(*par).TEST_Func_FLAG = 1;	//0: No Test Function; 1: Test Function
 
 	//INPUT PHYSICAL PARAMETERS------------------------------------
@@ -30,23 +30,13 @@ void set_parameters(parameters *par, int N, int nbar, int m, double r0_over_M, d
 		pause();
 	}
 	
-	(*par).spin = -2; //Field's spin weight (s = -2: Weyl scalar psi_4)
-	if((*par).TEST_Func_FLAG==0 && (*par).spin!=0){
-		fprintf(stderr, "Error in set_parameters: puncture and effective source for spin = %d not implemented yet (only the scalar source of kerr-circular.c is available)\n", (*par).spin);
+	(*par).spin = -2; //Field's spin weight: this code is for s = -2 (Weyl scalar psi_4); the scalar field is in ScalarKerrCircular_QuadDomain
+	if((*par).TEST_Func_FLAG==0){
+		fprintf(stderr, "Error in set_parameters: puncture and effective source for spin = %d not implemented yet; use TEST_Func_FLAG = 1\n", (*par).spin);
 		exit(1);
 	}
-	(*par).q = 1.; //Particle's scalar Charge
 	(*par).m = m; //Azimutal Mode
-	(*par).nbar = nbar; //Puncture order
-	
-	// if((*par).nbar >= 0 && (*par).a_over_M){
-	// 	fprintf(stderr, "Error in set_parameters: Patrick's implementation with nbar = %d not available for BH spin a/M = %f\n", (*par).nbar, (*par).a_over_M);
-	// 	exit(-1);
-	// }
 
-	double M = 1;
-	effsource_init(M, a_over_M);
-	
 
 	double f0, df0_dr, sigma0, dsigma_dr_0;
 	func_sigma_of_r(par, (*par).r0_over_M, &sigma0, &dsigma_dr_0);
@@ -191,27 +181,13 @@ void set_parameters(parameters *par, int N, int nbar, int m, double r0_over_M, d
 	// Specific angular momentum L0/M (dimensionless, L0 > 0)
 	(*par).L0_over_M = ( sqr(r0) - 2.0*a*sqrt_r0 + sqr(a) ) / ( r0*sqrt(fac_circ) );
 
-	struct coordinate xp;
-	xp.r = (*par).r0_over_M;
-	xp.theta = Pih;
-	xp.phi = 0;
-	xp.t = 0.;
-	double ur = 0; //Particle's 4 velocity u^r
-	effsource_set_particle(&xp, (*par).E0, (*par).L0_over_M, ur);
-	
-	
 	//Particle's orbital frequency
 	(*par).s =  (-I* (*par).m * (*par).lambda_over_M * (*par).M_Omega0);
 
 
 
-	if((*par).TEST_Func_FLAG==0){
-		if((*par).nbar < 0){
-			sprintf((*par).SimName, "spin_%d/Re_s_%3.5f_Im_s_%3.5f/M_Omega0_%3.5f/r0_over_M_%3.5f_a_over_M_%2.2f/N_input_%d/Prec_%lf/eta_%f/m_%d/SVN_N1_%d_N2_%d/", (*par).spin, creal((*par).s),cimag((*par).s), (*par).M_Omega0, (*par).r0_over_M, (*par).a_over_M, (*par).N2_PuncSeff, (*par).prec, (*par).eta, (int)(*par).m, N1, N2 );
-		}
-		else
-			sprintf((*par).SimName, "spin_%d/Re_s_%3.5f_Im_s_%3.5f/M_Omega0_%3.5f/r0_over_M_%3.5f_a_over_M_%2.2f/nbar_%d/N_input_%d/Prec_%lf/eta_%f/m_%d/SVN_N1_%d_N2_%d/", (*par).spin, creal((*par).s),cimag((*par).s), (*par).M_Omega0, (*par).r0_over_M, (*par).a_over_M, (*par).nbar, (*par).N2_PuncSeff, (*par).prec, (*par).eta, (int)(*par).m, N1, N2 );
-	}
+	if((*par).TEST_Func_FLAG==0)
+		sprintf((*par).SimName, "spin_%d/Re_s_%3.5f_Im_s_%3.5f/M_Omega0_%3.5f/r0_over_M_%3.5f_a_over_M_%2.2f/N_input_%d/eta_%f/m_%d/SVN_N1_%d_N2_%d/", (*par).spin, creal((*par).s),cimag((*par).s), (*par).M_Omega0, (*par).r0_over_M, (*par).a_over_M, (*par).N2_PuncSeff, (*par).eta, (int)(*par).m, N1, N2 );
 	else
 		sprintf((*par).SimName, "spin_%d/Re_s_%3.5f_Im_s_%3.5f/M_Omega0_%3.5f/r0_over_M_%3.5f_a_over_M_%2.2f/TestFunction/m_%d/SVN_N1_%d_N2_%d/", (*par).spin, creal((*par).s),cimag((*par).s), (*par).M_Omega0, (*par).r0_over_M, (*par).a_over_M,  (int)(*par).m, N1, N2 );
 
