@@ -83,7 +83,6 @@ typedef struct PARAMETERS{
 
 	double rho_min;
 
-	double prec;
 	FILE *fout; 
 	int i_omp,  CoordMap_FLAG, TEST_Func_FLAG;
 	

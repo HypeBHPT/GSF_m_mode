@@ -68,7 +68,7 @@ typedef struct PARAMETERS{
 	sigma0, sigma_minus, sigma_plus, sigma_hrz, sigma_Cauchy;
 
 
-	int N1_LoadPunc, N1_LoadSeff, N2_LoadSeff; //Resolution for loading external data
+	int N1_LoadSeff, N2_LoadSeff; //Resolution for loading external data
 	int N1_PuncSeff, N2_PuncSeff; //Resolution for inbuilt Puncture and Effective Source
 
 	char grid_1_PuncSeff[50], grid_2_PuncSeff[50]; //grid for inbuilt Puncture and Effective Source

@@ -70,9 +70,6 @@ void set_parameters(parameters *par, int N, int m, double r0_over_M, double a_ov
 
 	sprintf((*par).grid_2_PuncSeff, "Radau_RHS"); //Grid 
 	(*par).N2_PuncSeff = 50;
-	(*par).prec = 63.81836;
-	//63.81836;
-	//159.54590;//63.81836;//31.90918;////31.90918;//15.95459; //Precision in Mathematica Notebook
 	
 	
 	//INPUT NUMERICAL RESOLUTION------------------------------------
