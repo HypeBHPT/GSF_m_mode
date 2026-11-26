@@ -201,7 +201,7 @@ void get_Puncture_EffectiveSource(parameters *par){
     effsource_calc_m(m, &xBL_coord, Punc_BL_Bound, dPunc_BL_Bound_dx, d2Punc_BL_Bound_dx2, Seff_BL); 
 
     // m-mode normalisation: effsource_calc_m returns int PhiS e^{-i m phi} dphi, while here Phi = sum_m Phi_m e^{i m phi}
-    // with Phi_m = 1/(2 Pi) int Phi e^{-i m phi} dphi (as Patrick's data and the Schwarzschild code)
+    // with Phi_m = 1/(2 Pi) int Phi e^{-i m phi} dphi (as in the Schwarzschild codes and their puncture data)
     int k_norm;
     for(k_norm=0; k_norm<2;  k_norm++){ Punc_BL_Bound[k_norm] /= 2.*Pi; Seff_BL[k_norm] /= 2.*Pi; }
     for(k_norm=0; k_norm<8;  k_norm++) dPunc_BL_Bound_dx[k_norm]   /= 2.*Pi;

@@ -1,8 +1,8 @@
 #include "Solve_PDE.h"
 
-void set_parameters(parameters *par, int N, int nbar, int m, double r0_over_M, double a_over_M){
+void set_parameters(parameters *par, int N, int m, double r0_over_M, double a_over_M){
 	(*par).TEST_Func_FLAG = 0;	//0: No Test Function; 1: Test Function
-	(*par).PUNCTURE_FLAG = 0;	//Puncture and effective source (TEST_Func_FLAG = 0): 0: Barry's C code (kerr-circular.c, any a); 1: Patrick's data from InputData (a = 0 only, puncture order nbar)
+	//Puncture and effective source (TEST_Func_FLAG = 0): Barry Wardell's C code (kerr-circular.c, git submodule), see get_Puncture_EffectiveSource
 	
 	//INPUT PHYSICAL PARAMETERS------------------------------------
 	// Orbit orientation (Ref. 7, Sec. III A): the spin a takes both signs and phi is oriented with the particle (Omega_phi > 0).
@@ -34,15 +34,6 @@ void set_parameters(parameters *par, int N, int nbar, int m, double r0_over_M, d
 	(*par).spin = 0; //Field's spin weight
 	(*par).q = 1.; //Particle's scalar Charge
 	(*par).m = m; //Azimutal Mode
-	(*par).nbar = nbar; //Puncture order (Patrick's data only, PUNCTURE_FLAG = 1)
-	if((*par).TEST_Func_FLAG==0 && (*par).PUNCTURE_FLAG==1 && (*par).a_over_M != 0.){
-		fprintf(stderr, "Error in set_parameters: Patrick's puncture (PUNCTURE_FLAG = 1, nbar = %d) not available for BH spin a/M = %f; use PUNCTURE_FLAG = 0\n", (*par).nbar, (*par).a_over_M);
-		exit(1);
-	}
-	if((*par).PUNCTURE_FLAG!=0 && (*par).PUNCTURE_FLAG!=1){
-		fprintf(stderr, "Error in set_parameters: PUNCTURE_FLAG = %d not known\n", (*par).PUNCTURE_FLAG);
-		exit(1);
-	}
 
 	double M = 1;
 	effsource_init(M, a_over_M);
@@ -80,9 +71,6 @@ void set_parameters(parameters *par, int N, int nbar, int m, double r0_over_M, d
 
 	sprintf((*par).grid_2_PuncSeff, "Radau_RHS"); //Grid 
 	(*par).N2_PuncSeff = 50;
-	(*par).prec = 63.81836;
-	//63.81836;
-	//159.54590;//63.81836;//31.90918;////31.90918;//15.95459; //Precision in Mathematica Notebook
 	
 	
 	//INPUT NUMERICAL RESOLUTION------------------------------------
@@ -206,13 +194,8 @@ void set_parameters(parameters *par, int N, int nbar, int m, double r0_over_M, d
 
 
 
-	if((*par).TEST_Func_FLAG==0){
-		if((*par).PUNCTURE_FLAG==0){
-			sprintf((*par).SimName, "M_Omega0_%3.5f/r0_over_M_%3.5f_a_over_M_%2.2f/N_input_%d/Prec_%lf/eta_%f/m_%d/N1_%d_N2_%d/", (*par).M_Omega0, (*par).r0_over_M, (*par).a_over_M, (*par).N2_PuncSeff, (*par).prec, (*par).eta, (int)(*par).m, N1, N2 );
-		}
-		else
-			sprintf((*par).SimName, "M_Omega0_%3.5f/r0_over_M_%3.5f_a_over_M_%2.2f/nbar_%d/N_input_%d/Prec_%lf/eta_%f/m_%d/N1_%d_N2_%d/", (*par).M_Omega0, (*par).r0_over_M, (*par).a_over_M, (*par).nbar, (*par).N2_PuncSeff, (*par).prec, (*par).eta, (int)(*par).m, N1, N2 );
-	}
+	if((*par).TEST_Func_FLAG==0)
+		sprintf((*par).SimName, "M_Omega0_%3.5f/r0_over_M_%3.5f_a_over_M_%2.2f/N_input_%d/eta_%f/m_%d/N1_%d_N2_%d/", (*par).M_Omega0, (*par).r0_over_M, (*par).a_over_M, (*par).N2_PuncSeff, (*par).eta, (int)(*par).m, N1, N2 );
 	else
 		sprintf((*par).SimName, "M_Omega0_%3.5f/r0_over_M_%3.5f_a_over_M_%2.2f/TestFunction/m_%d/N1_%d_N2_%d/", (*par).M_Omega0,(*par).r0_over_M, (*par).a_over_M,  (int)(*par).m, N1, N2 );
 	

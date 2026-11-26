@@ -62,13 +62,12 @@ typedef struct PARAMETERS{
 	
 	//---- HYPERBOLOIDAL SELF FORCE PARAMETERS
 	
-	int spin, m, nbar;
+	int spin, m;
 	int Dom_scri, Dom_bulk, Dom_ptcl, Dom_hrzn;
 	double q, a_over_M, kappa, r0_over_M, r_plus_over_M, r_minus_over_M, lambda_over_M, rh_over_M, rC_over_M, rho_0, rho_1, f0, E0, M_Omega0, L0_over_M, eta, WT_scale,
 	sigma0, sigma_minus, sigma_plus, sigma_hrz, sigma_Cauchy;
 
 
-	int N1_LoadSeff, N2_LoadSeff; //Resolution for loading external data
 	int N1_PuncSeff, N2_PuncSeff; //Resolution for inbuilt Puncture and Effective Source
 
 	char grid_1_PuncSeff[50], grid_2_PuncSeff[50]; //grid for inbuilt Puncture and Effective Source
@@ -82,9 +81,8 @@ typedef struct PARAMETERS{
 
 	double rho_min;
 
-	double prec;
 	FILE *fout; 
-	int i_omp,  CoordMap_FLAG, TEST_Func_FLAG, PUNCTURE_FLAG;
+	int i_omp,  CoordMap_FLAG, TEST_Func_FLAG;
 	
 } parameters;
 
@@ -168,7 +166,7 @@ void output_test_function_error(parameters *par, double *X);
 void Check_Derivative(parameters *par, char *fn, int j1, int j2, derivs_2D W, int FLAG);
 
 // Routines in "parameters.c"
-void set_parameters(parameters *par, int N, int nbar, int m, double r0_over_M, double a_over_M);
+void set_parameters(parameters *par, int N, int m, double r0_over_M, double a_over_M);
 void set_Interfaces(parameters *par);
 void Check_Interfaces(parameters *par);
 
@@ -177,11 +175,7 @@ void get_Solution(parameters *par, double *X, derivs_2D Sol);
 int solve_equations(parameters *par, double *X);
 
 // Routines in "load_data.c"
-void read_header(parameters *par, FILE *fr, int *N1, int *N2);
-void load_Puncture_at_Boundary(parameters *par);
-void load_EffectiveSource(parameters *par);
 void free_external_data(parameters *par);
-void load_PunctureField(parameters *par);
 void free_puncture_domain(parameters *par);
 
 

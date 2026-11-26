@@ -33,13 +33,13 @@ The Makefiles compile `kerr-circular.c` directly from the submodule folder and a
 (elliptic integrals). Header dependencies are not tracked: run `make clean` after editing `header/`.
 
 Run settings are hard-coded:
-- `src/Solve_PDE.c`: `r0_over_M`, `a_over_M` (signed: a > 0 prograde, a < 0 retrograde), `N`, `m`, `nbar`.
-- `src/parameters.c`: `TEST_Func_FLAG`, `PUNCTURE_FLAG`, `SOLVER_METHOD`, `rho_min`, `WT_scale`, grids.
+- `src/Solve_PDE.c`: `r0_over_M`, `a_over_M` (signed: a > 0 prograde, a < 0 retrograde), `N`, `m`.
+- `src/parameters.c`: `TEST_Func_FLAG`, `SOLVER_METHOD`, `rho_min`, `WT_scale`, grids, `N1/N2_PuncSeff`.
 
-`PUNCTURE_FLAG` selects the puncture and effective source when `TEST_Func_FLAG = 0`:
-- `0`: Barry's C code, computed at run time, valid for any a.
-- `1`: Patrick's data read from `InputData/` (generated with `ExternalCodes/PunctureParticleFrame`),
-  Schwarzschild only (a = 0), puncture order `nbar`.
+With `TEST_Func_FLAG = 0` the puncture and effective source come from Barry's C code, computed at run time
+for any a (`get_Puncture_EffectiveSource`) and expanded in Chebyshev polynomials on the grid
+`grid_1/2_PuncSeff` with `N1/N2_PuncSeff` points. Patrick's puncture data (Schwarzschild only) were used here
+until the cross-check below was established; that version is the git tag `scalarkerr-with-patrick`.
 
 `rho_min > 0` restricts the particle domain to an annular ring (puncture and source test only; the code
 writes the data and stops).
@@ -89,16 +89,17 @@ compiler error, so check:
    by 2 Pi.
 
 Validation after an update (r0 = 10M, m = 2, `WT_scale = 1`, `rho_min = 0`, `N1 = N/2`):
-- a = 0, `PUNCTURE_FLAG = 0` against `PUNCTURE_FLAG = 1` (or against `ScalarSchwarzschildCircular_QuadDomain`):
-  `Ft_m` must agree to the truncation error, about 1e-10 at N = 60. `Fr_m` agrees to about 1e-5, as the
-  per-m conservative force depends on the puncture.
+- a = 0 against `ScalarSchwarzschildCircular_QuadDomain_LAPACK` (Patrick's puncture, its own `InputData/`),
+  same N and grids, comparing the self-force files `Ft_m.dat`, `Fr_m.dat`: `Ft_m` must agree to the
+  truncation error (8.0582987e-06 for both codes at N = 60, relative difference ~1e-10). `Fr_m` agrees to
+  about 1e-5, as the per-m conservative force depends on the puncture. Reference values of this code at
+  N = 30, `N1/N2_PuncSeff = 50`: Ft_m = 8.064791181138321e-06, Fr_m = -2.595892252366006e-06 (bulk).
 - Ring test: with `rho_min = 0.9`, the operator applied to the puncture must equal minus the source in
   the particle domain.
 
-## Normalisation of Patrick's data
+## Comparing fields with the Schwarzschild code
 
-Patrick's data use the Schwarzschild angular factor (1 - y)^{-|m|/2} in the field rescaling Z, while
-`func_Z` here uses cos(theta/2)^{-|m|} sin(theta/2)^{-|m|} = 2^{|m|} (1 - y)^{-|m|/2}. `load_data.c`
-therefore multiplies the loaded puncture and source by 2^{-|m|} (checked for m = 2). With lambda = rh
-here and lambda = 2 rh in the Schwarzschild code, the hyperboloidal field of this code is 1/8 of the
-Schwarzschild one for m = 2; physical quantities (self-force) agree.
+Only physical quantities (self-force) can be compared directly. The hyperboloidal fields differ by a
+constant: lambda = rh here and lambda = 2 rh in the Schwarzschild code, and `func_Z` here contains
+cos(theta/2)^{-|m|} sin(theta/2)^{-|m|} = 2^{|m|} (1 - y)^{-|m|/2} where the Schwarzschild code has
+(1 - y)^{-|m|/2}. At a = 0 the field of this code is 2^{-1-|m|} times the Schwarzschild one (1/8 for m = 2).

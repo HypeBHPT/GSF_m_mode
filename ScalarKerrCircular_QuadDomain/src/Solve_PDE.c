@@ -17,7 +17,6 @@ int main()
 	start_time = omp_get_wtime();
 	int n_omp = omp_get_max_threads();
 
-	int nbar = 2; //Order of Puncture Scheme in Patrick's implementation (used only with PUNCTURE_FLAG = 1, see set_parameters)
 	int N = 50; //Order of numerical resolution (assuming same N in all domains and all directions)
 	int	m=2; //Azimutal Mode
 	
@@ -45,26 +44,20 @@ int main()
 						double  *X;
 						// //Read Parameters----------------------------------
 						
-						set_parameters(&par, N, nbar, m, r0_over_M, a_over_M);						
+						set_parameters(&par, N, m, r0_over_M, a_over_M);						
 						par.fout = stdout;
 
 						
 					
 						
 						//------------------------------------------------- 
-						printf("Solving a_over_M = %lf, M_Omega0 = %lf, r0_over_M = %lf, m = %d, nbar = %d, N=%d, on thread = %d (%d)\n", par.a_over_M, par.M_Omega0, par.r0_over_M, par.m, par.nbar, N, par.i_omp, n_omp ); 
-						fprintf(par.fout, "a_over_M = %lf, m = %d\t nbar_max =%d\t Data for N=%d\n", par.a_over_M, m, nbar, N);
+						printf("Solving a_over_M = %lf, M_Omega0 = %lf, r0_over_M = %lf, m = %d, N=%d, on thread = %d (%d)\n", par.a_over_M, par.M_Omega0, par.r0_over_M, par.m, N, par.i_omp, n_omp ); 
+						fprintf(par.fout, "a_over_M = %lf, m = %d\t Data for N=%d\n", par.a_over_M, m, N);
 
 						
 					
 						if(par.TEST_Func_FLAG==0){
-							if(par.PUNCTURE_FLAG==0){ 
-								get_Puncture_EffectiveSource(&par);
-							}
-							else {							
-								load_EffectiveSource(&par);
-								load_Puncture_at_Boundary(&par);								
-							}
+							get_Puncture_EffectiveSource(&par);
 							output_Puncture_at_Boundary(&par);	
 							output_EffectiveSource(&par);
 							if(par.rho_min!=0){
