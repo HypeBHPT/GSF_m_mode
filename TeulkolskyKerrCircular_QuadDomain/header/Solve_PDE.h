@@ -266,6 +266,8 @@ int newton_error(parameters *par, double *X);
 void get_ComplexField(parameters *par, int indx_Re, int indx_Im, derivs_2D W , complex_derivs_2D *z);
 void FieldEquations(parameters *par, derivs_2D W, double *Xpar, int iDom, int j1, int j2, double *F);
 void LinearFieldEquations(parameters *par, derivs_2D w, derivs_2D Dw, double *Xpar, double *DXpar, int iDom, int j1, int j2, double *J);
+void PoleConditions(parameters *par, derivs_2D W, double *Xpar, int iDom, int j1, int j2, double *F);
+void LinearPoleConditions(parameters *par, derivs_2D W, derivs_2D DW, double *Xpar, double *DXpar, int iDom, int j1, int j2, double *J);
 void BoundaryCondition(parameters *par, derivs_2D W, double *Xpar, int iDom, int j1, int j2, double *F);
 void LinearBoundaryCondition(parameters *par, derivs_2D w, derivs_2D Dw, double *Xpar, double *DXpar, int iDom, int j1, int j2, double *J);
 void ParameterEquations(parameters *par, derivs_2D w, double *Xpar, double *F);

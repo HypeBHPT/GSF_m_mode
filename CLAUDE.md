@@ -65,7 +65,7 @@ Files are saved in References/
 
  (i) ScalarKerrCircular_QuadDomain: scalar field (s = 0, nFields = 2) on Kerr. Puncture and effective source from Barry Wardell's C code only (any a; git submodule in `ExternalCodes/ScalarFieldKerr_EffectiveSource`, see `ScalarKerrCircular_QuadDomain/README.md`). Validated: at a = 0 it reproduces A.ii (LAPACK, Patrick's puncture) for the self-force (Ft_m to 1e-10 at N = 60), at the same speed; for a != 0 Ft_m converges with N. Patrick's puncture path was removed after this cross-check (git tag `scalarkerr-with-patrick` keeps it).
 
- (ii) TeulkolskyKerrCircular_QuadDomain: Teukolsky equation, s = -2 only (nFields = 4: Re/Im of the even and odd parts of Ref. (7)). Operator checked against Ref. (7) Eq. (18) by `checks/derive_operator.wls` (wolframscript). Runs only with the test function (`TEST_Func_FLAG = 1`); the puncture and effective source for s = -2 do not exist yet. The pole conditions at y = 1 (Ref. 7) are not implemented yet: without them the direct LU reaches only ~6e-9 and BiCGStab fails. See Goal (II).
+ (ii) TeulkolskyKerrCircular_QuadDomain: Teukolsky equation, s = -2 only (nFields = 4: Re/Im of the even and odd parts of Ref. (7)). Operator checked against Ref. (7) Eq. (18) by `checks/derive_operator.wls` (wolframscript). Runs only with the test function (`TEST_Func_FLAG = 1`); the puncture and effective source for s = -2 do not exist yet. The pole conditions at y = 1 (Ref. 7) are in `PoleConditions` / `LinearPoleConditions` (FieldEqs.c), called from the `j2 == 0` branch of D0, D1, D3 in `BoundaryCondition` / `LinearBoundaryCondition` (y = 1 is x2 = +1, j2 = 0 on the Lobatto grid). With the test function their right-hand side is the manufactured solution (psi_E +- psi_O of `Test_Func`, `Test_Func2`), otherwise zero. With them BiCGStab converges (test function: error ~1e-11 at N = 30 for m = -2..3, a = +-0.6, +-0.9). See Goal (II).
 
  TeukolskyKerrCircular_BradCode is a collaborator's version of the Ref. (7) code. Use it only as a reference to cross-check formulas, not as a base for code.
 
@@ -113,8 +113,8 @@ Input data (Schwarzschild codes) is read from `InputData/Coord<flag>/r0_over_M_.
  (II) [2026.11.26] Teukolsky s = -2 on Kerr in TeulkolskyKerrCircular_QuadDomain, on the infrastructure of Goal I, in my coding style. Do not build on Brad's code. Steps:
  1. Solver infrastructure from A.ii (LAPACK), nFields = 4, FD_ORDER 6, pointer parameters. Done.
  2. Kerr parameters and operator checked against Ref. (7) (signed a, WT_scale); no dedicated rows at sigma = 0, 1. Done.
- 3. Pole conditions at y = 1 in `BoundaryCondition()` / `LinearBoundaryCondition()` (FieldEqs.c), Ref. (7): if delta2 > 0 the even equation is replaced by psi_E + psi_O = 0, if delta1 > 0 the odd equation by psi_E - psi_O = 0 (delta1 = |m - s|, delta2 = |m + s|); precedence at corners: interface condition, then pole condition, then field equation. Next.
- 4. Efficiency test on the test function (adapted to satisfy the y = 1 conditions): direct LU vs BiCGStab with Numerical Recipes and with LAPACK.
+ 3. Pole conditions at y = 1 in `BoundaryCondition()` / `LinearBoundaryCondition()` (FieldEqs.c), Ref. (7): if delta2 > 0 the even equation is replaced by psi_E + psi_O = 0, if delta1 > 0 the odd equation by psi_E - psi_O = 0 (delta1 = |m - s|, delta2 = |m + s|); precedence at corners: interface condition, then pole condition, then field equation. Done 2026.11.26.
+ 4. Efficiency test on the test function (adapted to satisfy the y = 1 conditions, or with the inhomogeneous pole conditions of step 3): direct LU vs BiCGStab with Numerical Recipes and with LAPACK. Next.
  5. Puncture and effective source for s = -2 (coordination of C/C++ codes): to be discussed.
 
  Side task done: ScalarKerrCircular_QuadDomain on the same infrastructure, validated against A.ii at a = 0 (see B.i).

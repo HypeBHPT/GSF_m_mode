@@ -73,6 +73,65 @@ void LinearFieldEquations(parameters *par, derivs_2D W, derivs_2D DW, double *Xp
 
 	return;
 }
+// -------------------------------------------------------------------------------
+void PoleConditions(parameters *par, derivs_2D W, double *Xpar, int iDom, int j1, int j2, double *F){
+	// Axis points y = 1 (x2 = +1, j2 = 0) of D0, D1, D3 (Ref. 7, Sec. IV C and Table II): the field equations
+	// admit the irregular branch psi ~ (1 -+ x)^0, so
+	//   if delta2 > 0 (north pole, x = +1): the even equation is replaced by psi_E + psi_O = 0
+	//   if delta1 > 0 (south pole, x = -1): the odd  equation is replaced by psi_E - psi_O = 0
+	// For delta1 = 0 (delta2 = 0) the field equation is kept. With the test function the right-hand side is the
+	// value of the manufactured solution, so that it remains an exact solution of the discrete problem.
+	int d1 = func_delta1((*par).m, (*par).spin), d2 = func_delta2((*par).m, (*par).spin);
+	complex_derivs_2D phiE, phiO;
+	double complex N_rhs = 0., S_rhs = 0.;
+
+	FieldEquations(par, W, Xpar, iDom, j1, j2, F);
+	if(d1 == 0 && d2 == 0) return;
+
+	get_ComplexField(par, Index(par, iDom, 0, j1, j2), Index(par, iDom, 1, j1, j2), W, &phiE);
+	get_ComplexField(par, Index(par, iDom, 2, j1, j2), Index(par, iDom, 3, j1, j2), W, &phiO);
+
+	if((*par).TEST_Func_FLAG==1){
+		func_derivs_2D sigma, y;
+		get_sigma(par, iDom, (*par).grid_chi_1[iDom][j1], (*par).grid_chi_2[iDom][j2], &sigma);
+		get_y(par, iDom, (*par).grid_chi_1[iDom][j1], (*par).grid_chi_2[iDom][j2], &y);
+		func_sigma_derivs_2D f_E = Test_Func(par, sigma.d0, y.d0), f_O = Test_Func2(par, sigma.d0, y.d0);
+		N_rhs = f_E.d0 + f_O.d0;
+		S_rhs = f_E.d0 - f_O.d0;
+	}
+
+	if(d2 > 0){ //north pole: replaces the even equation
+		F[0] = creal(phiE.d0 + phiO.d0 - N_rhs);
+		F[1] = cimag(phiE.d0 + phiO.d0 - N_rhs);
+	}
+	if(d1 > 0){ //south pole: replaces the odd equation
+		F[2] = creal(phiE.d0 - phiO.d0 - S_rhs);
+		F[3] = cimag(phiE.d0 - phiO.d0 - S_rhs);
+	}
+	return;
+}
+// -------------------------------------------------------------------------------
+void LinearPoleConditions(parameters *par, derivs_2D W, derivs_2D DW, double *Xpar, double *DXpar, int iDom, int j1, int j2, double *J){
+	// Linearisation of PoleConditions
+	int d1 = func_delta1((*par).m, (*par).spin), d2 = func_delta2((*par).m, (*par).spin);
+	complex_derivs_2D DphiE, DphiO;
+
+	LinearFieldEquations(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);
+	if(d1 == 0 && d2 == 0) return;
+
+	get_ComplexField(par, Index(par, iDom, 0, j1, j2), Index(par, iDom, 1, j1, j2), DW, &DphiE);
+	get_ComplexField(par, Index(par, iDom, 2, j1, j2), Index(par, iDom, 3, j1, j2), DW, &DphiO);
+
+	if(d2 > 0){
+		J[0] = creal(DphiE.d0 + DphiO.d0);
+		J[1] = cimag(DphiE.d0 + DphiO.d0);
+	}
+	if(d1 > 0){
+		J[2] = creal(DphiE.d0 - DphiO.d0);
+		J[3] = cimag(DphiE.d0 - DphiO.d0);
+	}
+	return;
+}
 // -------------------------------------------------------------------------------	
 // -------------------------------------------------------------------------------	
 void BoundaryCondition(parameters *par, derivs_2D W, double *Xpar, int iDom, int j1, int j2, double *F){
@@ -121,6 +180,8 @@ void BoundaryCondition(parameters *par, derivs_2D W, double *Xpar, int iDom, int
 			}
 			else if(j1 == 0)
 				FieldDerivativeJumpEquations_Boundary_chi1(par, W, Xpar, (*par).Dom_scri, (*par).Dom_bulk, 0, (*par).N1[(*par).Dom_bulk], j2, F);
+			else if(j2 == 0) //axis y = 1
+				PoleConditions(par, W, Xpar, iDom, j1, j2, F);
 			else 
 				FieldEquations(par, W, Xpar, iDom, j1, j2, F);
 
@@ -138,7 +199,8 @@ void BoundaryCondition(parameters *par, derivs_2D W, double *Xpar, int iDom, int
 				FieldDerivativeJumpEquations_Boundary_chi1(par, W, Xpar, (*par).Dom_bulk, (*par).Dom_hrzn, 0, (*par).N1[(*par).Dom_hrzn],j2, F);
 			else if(j1 == (*par).N1[iDom])
 		 		FieldJumpEquations_Boundary_chi1(par, W, Xpar, (*par).Dom_bulk, (*par).Dom_scri, (*par).N1[iDom], 0, j2, F);
-		 	
+		 	else if(j2 == 0) //axis y = 1
+				PoleConditions(par, W, Xpar, iDom, j1, j2, F);
 		 	else 
 				FieldEquations(par, W, Xpar, iDom, j1, j2, F);
 				
@@ -164,6 +226,8 @@ void BoundaryCondition(parameters *par, derivs_2D W, double *Xpar, int iDom, int
 			
 			if(j1 == (*par).N1[iDom])
 				FieldJumpEquations_Boundary_chi1(par, W, Xpar, (*par).Dom_hrzn, (*par).Dom_bulk, (*par).N1[iDom], 0, j2, F);
+			else if(j2 == 0) //axis y = 1
+				PoleConditions(par, W, Xpar, iDom, j1, j2, F);
 			else 
 				FieldEquations(par, W, Xpar, iDom, j1, j2, F);
 		break;
@@ -211,6 +275,8 @@ void LinearBoundaryCondition(parameters *par, derivs_2D W, derivs_2D DW, double 
 			}
 			else if(j1 == 0)
 				LinearFieldDerivativeJumpEquations_Boundary_chi1(par, W, DW, Xpar, DXpar, (*par).Dom_scri, (*par).Dom_bulk, 0, (*par).N1[(*par).Dom_bulk], j2, J);
+			else if(j2 == 0) //axis y = 1
+				LinearPoleConditions(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);
 			else 
 				LinearFieldEquations(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);
 		break;
@@ -226,7 +292,8 @@ void LinearBoundaryCondition(parameters *par, derivs_2D W, derivs_2D DW, double 
 				LinearFieldDerivativeJumpEquations_Boundary_chi1(par, W, DW, Xpar, DXpar, (*par).Dom_bulk, (*par).Dom_hrzn, 0, (*par).N1[(*par).Dom_hrzn], j2, J);
 		 	else if(j1 == (*par).N1[iDom])
 				LinearFieldJumpEquations_Boundary_chi1(par, W, DW, Xpar, DXpar, (*par).Dom_bulk, (*par).Dom_scri, (*par).N1[iDom], 0, j2, J);		
-		  		
+		  else if(j2 == 0) //axis y = 1
+				LinearPoleConditions(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);
 		  else 
 				LinearFieldEquations(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);					
 		break;
@@ -250,6 +317,8 @@ void LinearBoundaryCondition(parameters *par, derivs_2D W, derivs_2D DW, double 
 			}
 			if(j1 == (*par).N1[iDom])
 				LinearFieldJumpEquations_Boundary_chi1(par, W, DW, Xpar, DXpar, (*par).Dom_hrzn, (*par).Dom_bulk, (*par).N1[iDom], 0, j2, J);
+			else if(j2 == 0) //axis y = 1
+				LinearPoleConditions(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);
 			else 
 				LinearFieldEquations(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);
 		break;
