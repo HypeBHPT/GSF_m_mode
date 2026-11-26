@@ -196,7 +196,7 @@ void get_Puncture_EffectiveSource(parameters *par){
 
     get_y(*par, idom_part, chi_1, chi_2, &y);
     theta = acos(sqrt(y.d0)) ;
-    struct coordinate xBL_coord = {r, theta, 0., 0.};
+    struct coordinate xBL_coord = {.t = 0., .r = r, .theta = theta, .phi = 0.}; // field order in effsource.h is {t, r, theta, phi}
 
     effsource_calc_m(m, &xBL_coord, Punc_BL_Bound, dPunc_BL_Bound_dx, d2Punc_BL_Bound_dx2, Seff_BL); 
 
