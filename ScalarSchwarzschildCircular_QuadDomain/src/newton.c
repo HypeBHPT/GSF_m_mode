@@ -28,7 +28,8 @@ int newton(parameters *par, double *X)
 		// exit(1);	
 	}
  	
-	// FLAG (see Newton_Status): 0 = continue, 1 = |F| < Newton_tol, 2 = stagnation (residual floor reached)
+	// FLAG (see Newton_Status): 0 = continue, 1 = |F| < Newton_tol, 2 = stagnation (residual floor reached),
+	//                           3 = stagnation after a BiCGStab failure (not a residual floor)
 	while(iter < Newton_itmin || (FLAG == 0 && iter < Newton_itmax)){
 		double normres=-1.0;
 		norm_prev = norm;
@@ -53,6 +54,7 @@ int newton(parameters *par, double *X)
 		F_of_X(par, X, F);
 		norm = norm2(F, ntotal);///sqrt(ntotal);
 		FLAG = Newton_Status(norm, norm_prev);
+		if(FLAG == 2 && output_bicgstab < 0) FLAG = 3;
 		
 		if (Newton_verb == 1){
 			
@@ -88,6 +90,8 @@ void Newton_Report(parameters *par, int FLAG)
 		fprintf((*par).fout, " Newton Raphson Method: Newton_itmax reached before |F| < Newton_tol or stagnation. Now move on to the next sequence element.\n");
 	else if(FLAG == 2 && Newton_verb == 1)
 		fprintf((*par).fout, " Newton Raphson Method: stopped on stagnation (residual floor)\n");
+	else if(FLAG == 3)
+		fprintf((*par).fout, " Newton Raphson Method: stopped, BiCGStab did not converge and |F| no longer decreases. Solution NOT converged.\n");
 	fflush(0);
 }
 //-----------------------------------------------------------------------------
