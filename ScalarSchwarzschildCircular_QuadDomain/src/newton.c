@@ -3,7 +3,7 @@
 int newton(parameters *par, double *X)
 {	// Newton Raphson Method, see pages 1, 2
 	int Ntotal = (*par).Ntotal, ntotal=Ntotal+1, iter=0, j, output_bicgstab=0, FLAG=0;
-	double *F, *DX, norm, norm_prev;
+	double *F, *DX, norm, norm_prev, norm_initial;
 	
 	F     = dvector(0, Ntotal);
 	DX    = dvector(0, Ntotal);
@@ -22,6 +22,7 @@ int newton(parameters *par, double *X)
 
 
 	norm = norm2(F, ntotal);///sqrt(ntotal);	
+	norm_initial = norm;
 	if (Newton_verb == 1){
 		fprintf((*par).fout, " Newton Raphson Method: Initial Residual: \t |F| = %e \n", norm);fflush(0);
 		fprintf((*par).fout, " ------------------------------------------------------------------\n");fflush(0);
@@ -29,7 +30,9 @@ int newton(parameters *par, double *X)
 	}
  	
 	// FLAG (see Newton_Status): 0 = continue, 1 = |F| < Newton_tol, 2 = stagnation (residual floor reached),
-	//                           3 = stagnation after a BiCGStab failure (not a residual floor)
+	//                           3 = stagnation after a BiCGStab failure with |F| > Newton_floor*|F_initial| (not a residual floor).
+	// Near the floor BiCGStab cannot reach bicgstab_tol = bicgstab_decr*|F| and may stop at bicgstab_itmax: a stagnation
+	// with |F| < Newton_floor*|F_initial| is then still the residual floor (FLAG 2), whether BiCGStab converged or not.
 	while(iter < Newton_itmin || (FLAG == 0 && iter < Newton_itmax)){
 		double normres=-1.0;
 		norm_prev = norm;
@@ -54,7 +57,7 @@ int newton(parameters *par, double *X)
 		F_of_X(par, X, F);
 		norm = norm2(F, ntotal);///sqrt(ntotal);
 		FLAG = Newton_Status(norm, norm_prev);
-		if(FLAG == 2 && output_bicgstab < 0) FLAG = 3;
+		if(FLAG == 2 && output_bicgstab < 0 && norm > Newton_floor*norm_initial) FLAG = 3;
 		
 		if (Newton_verb == 1){
 			

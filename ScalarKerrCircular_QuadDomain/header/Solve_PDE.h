@@ -19,6 +19,8 @@
 #define Newton_itmax  5  
 #define Newton_tol    1.e-12 // stop if |F| < Newton_tol ...
 #define Newton_stag   1.e-1  // ... or on stagnation, |F| > Newton_stag*|F_prev| (residual floor reached; it grows with N, ~1e-9 at N=30, ~1e-6 at N=80)
+#define Newton_floor  1.e-8  // stagnation after a BiCGStab failure counts as the residual floor (FLAG 2) if |F| < Newton_floor*|F_initial|,
+                             // otherwise as a failure (FLAG 3). Seen (Teukolsky code): floor at |F|/|F_initial| ~ 1e-13 (N=30) to 1e-11 (N=80); real failures ~ 1e-3
 #define Newton_verb   1 
 
 #define bicgstab_itmax 200
