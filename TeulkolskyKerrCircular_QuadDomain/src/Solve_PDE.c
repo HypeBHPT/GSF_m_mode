@@ -79,11 +79,11 @@ int main()
 
 						
 						double  start_time_solver, final_time_solver;
-						start_time_solver = clock(); //Start measuring time	
+						start_time_solver = omp_get_wtime(); //Start measuring time (wall clock)	
 						int Newton_iter = solve_equations(&par, X);
 						
-						final_time_solver = clock(); //Stop measuring time					
-						fprintf(par.fout, "Time= %3.3e s (Newton Iteration = %d)\n\n", (final_time_solver-start_time_solver)/CLOCKS_PER_SEC, Newton_iter);
+						final_time_solver = omp_get_wtime(); //Stop measuring time (wall clock)					
+						fprintf(par.fout, "Time= %3.3e s (Newton Iteration = %d)\n\n", final_time_solver-start_time_solver, Newton_iter);
 						// -----------------------------------------------------------------------------------------------	
 
 						//OUTPUT SOLUTION-------------------------------------------------------------------------------	
