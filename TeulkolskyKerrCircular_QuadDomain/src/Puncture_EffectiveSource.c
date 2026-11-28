@@ -215,6 +215,71 @@ void Puncture_Ring_Test(parameters *par){
 	return;
 }
 //-------------------------------------------------------------------------------------------------------
+static double Flux_Scri(parameters *par, double ***cD0, int Nq){
+	// Energy flux to infinity of the m-mode (Ref. 7, Eq. 116; m-modes without 1/(2 pi)), units (mu/M)^2:
+	//   Edot = 1/(8 pi^2 w^2) Int_{-1}^{1} |lim r psi4_m|^2 dx,   w = m Omega_phi,
+	// with r psi4 = r Z phi/zeta^4 at sigma -> 0 (phi = psi_E + x psi_O from the D0 solution at chi_1 = -1;
+	// r |Z|/|zeta|^4 from func_Z at sigma = 1e-10). Gauss-Chebyshev quadrature in x (Nq + 1 nodes, no node at the
+	// poles or, for odd Nq, at x = 0).
+	int D0 = (*par).Dom_scri, N1 = (*par).N1[D0], N2 = (*par).N2[D0];
+	double w = (*par).m*(*par).M_Omega0, a = (*par).a_over_M, sig = 1e-10, r, dr, *Int = dvector(0, Nq), sum = 0.;
+	func_r_of_sigma(par, sig, &r, &dr);
+	Chebyshev_Integration_Vector_Gauss(Nq, Int);
+	for(int j=0; j<=Nq; j++){
+		double x = cos(Pi*(j + 0.5)/(Nq + 1)), y = x*x, chi_2 = 2.*y - 1.;   // D0: y = (1 + chi_2)/2
+		int NS = x >= 0. ? 1 : -1;
+		double complex Z, dlnZs, dlnZy, zeta = r - I*a*x,
+			psiE = Clenshaw_Chebyshev_2D(cD0[0], N1, N2, -1., chi_2) + I*Clenshaw_Chebyshev_2D(cD0[1], N1, N2, -1., chi_2),
+			psiO = Clenshaw_Chebyshev_2D(cD0[2], N1, N2, -1., chi_2) + I*Clenshaw_Chebyshev_2D(cD0[3], N1, N2, -1., chi_2);
+		func_Z(par, sig, y, NS, &Z, &dlnZs, &dlnZy);
+		double G = r*cabs(Z)/pow(cabs(zeta), 4);
+		sum += Int[j]*sqr(G*cabs(psiE + x*psiO));
+	}
+	free_dvector(Int, 0, Nq);
+	return sum/(8.*Pi*Pi*w*w);
+}
+//-------------------------------------------------------------------------------------------------------
+static double Flux_Scri_Projection(parameters *par, double ***cD0, int Nq, int nmax, int *n_used){
+	// Same flux by Parseval in the orthonormal basis e_n = (1-x)^(al/2) (1+x)^(be/2) P_n^(al,be)(x)/sqrt(h_n) of L2[-1,1]
+	// (spin-weighted spherical harmonics, al = delta2 = |m+s|, be = delta1 = |m-s|). With r psi4 = L0 K(x) phi,
+	// K = ((1+x)/2)^(-be/2) ((1-x)/2)^(-al/2) (axis factor of func_Z) and |L0| = lim r|Z|/(|zeta|^4 K), the pole factors
+	// cancel:  c_n = L0 2^((al+be)/2)/sqrt(h_n) Int phi(x) P_n^(al,be)(x) dx  (regular integrand, Gauss-Chebyshev),
+	// Edot = sum_n |c_n|^2/(8 pi^2 w^2). For large |m| this avoids the round-off amplification of the direct integral.
+	int D0 = (*par).Dom_scri, N1 = (*par).N1[D0], N2 = (*par).N2[D0], m = (*par).m, s = (*par).spin;
+	double al = abs(m + s), be = abs(m - s), w = m*(*par).M_Omega0, a = (*par).a_over_M, sig = 1e-10, r, dr,
+		   *Int = dvector(0, Nq), L0, sum = 0.;
+	double complex *cn = (double complex *) calloc((size_t)(nmax+1), sizeof(double complex));
+	func_r_of_sigma(par, sig, &r, &dr);
+	{ double x = 0.3, y = x*x; double complex Z, d1, d2, zeta = r - I*a*x;
+	  func_Z(par, sig, y, 1, &Z, &d1, &d2);
+	  L0 = r*cabs(Z)/pow(cabs(zeta), 4) / (pow(0.5*(1. + x), -0.5*be)*pow(0.5*(1. - x), -0.5*al)); }
+	Chebyshev_Integration_Vector_Gauss(Nq, Int);
+	for(int j=0; j<=Nq; j++){
+		double x = cos(Pi*(j + 0.5)/(Nq + 1)), chi_2 = 2.*x*x - 1., Pm2 = 0., Pm1 = 1., P;
+		double complex phi = Clenshaw_Chebyshev_2D(cD0[0], N1, N2, -1., chi_2) + I*Clenshaw_Chebyshev_2D(cD0[1], N1, N2, -1., chi_2)
+						   + x*(Clenshaw_Chebyshev_2D(cD0[2], N1, N2, -1., chi_2) + I*Clenshaw_Chebyshev_2D(cD0[3], N1, N2, -1., chi_2));
+		for(int n=0; n<=nmax; n++){   // Jacobi P_n^(al,be)(x) by the three-term recurrence
+			if(n == 0) P = 1.;
+			else if(n == 1) P = (al + 1.) + (al + be + 2.)*0.5*(x - 1.);
+			else{
+				double c2 = 2.*n + al + be;
+				P = ((c2 - 1.)*(c2*(c2 - 2.)*x + al*al - be*be)*Pm1 - 2.*(n + al - 1.)*(n + be - 1.)*c2*Pm2)/(2.*n*(n + al + be)*(c2 - 2.));
+			}
+			cn[n] += Int[j]*phi*P;
+			Pm2 = Pm1; Pm1 = P;
+		}
+	}
+	*n_used = nmax;
+	for(int n=0; n<=nmax; n++){
+		double lh = (al + be + 1.)*log(2.) - log(2.*n + al + be + 1.) + lgamma(n + al + 1.) + lgamma(n + be + 1.) - lgamma(n + al + be + 1.) - lgamma(n + 1.);
+		double t = sqr(L0*pow(2., 0.5*(al + be))*cabs(cn[n]))/exp(lh);
+		sum += t;
+		if(n > 4 && t < 1e-17*sum){ *n_used = n; break; }
+	}
+	free(cn); free_dvector(Int, 0, Nq);
+	return sum/(8.*Pi*Pi*w*w);
+}
+//-------------------------------------------------------------------------------------------------------
 void Check_Solution_Puncture(parameters *par, double *X){
 	// After the solve (TEST_Func_FLAG = 0):
 	//  1. continuity of the retarded field across the D1-D2 interface between the collocation points:
@@ -251,6 +316,13 @@ void Check_Solution_Puncture(parameters *par, double *X){
 		}
 	}
 	fprintf((*par).fout, "Interface D1-D2 (101 points between the nodes): max|phi_D1 - phi_D2 - phi_P| = %3.3e (max|phi_D1| = %3.3e; coordinate mismatch %3.1e)\n", jump, scale, dcoord);
+
+	if((*par).m != 0){
+		int n1, n2;
+		double Ep1 = Flux_Scri_Projection(par, c[D0], 255, 80, &n1), Ep2 = Flux_Scri_Projection(par, c[D0], 511, 80, &n2);
+		fprintf((*par).fout, "Flux at scri: Edot_inf = %3.15e (projection, 256 Gauss points, n <= %d), %3.15e (512 points, n <= %d); direct integral: %3.15e (64 points), %3.15e (128 points)\n",
+			Ep1, n1, Ep2, n2, Flux_Scri(par, c[D0], 63), Flux_Scri(par, c[D0], 127));
+	}
 
 	char fn[1000];
 	sprintf(fn, "data/%s/Scri_Field.dat", (*par).SimName);
