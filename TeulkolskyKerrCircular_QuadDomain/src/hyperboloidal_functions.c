@@ -503,13 +503,9 @@ double complex Diff_OperatorO(parameters *par, complex_derivs_2D phiE, complex_d
 //--------------------------------------------------------------------------------------
 void HyperboloidalEffectiveSource(parameters *par, int iDom, int j1, int j2, double complex *hyp_E_S_eff, double complex *hyp_O_S_eff){
     
-  if(iDom == (*par).Dom_ptcl){
-    int N1 = (*par).N1_PuncSeff, N2 = (*par).N2_PuncSeff;
-    double chi_1 = (*par).grid_chi_1[iDom][j1], chi_2 = (*par).grid_chi_2[iDom][j2];
-
-    *hyp_E_S_eff = Clenshaw_Chebyshev_2D((*par).Re_E_cheb_Seff, N1, N2, chi_1, chi_2) + I * Clenshaw_Chebyshev_2D((*par).Im_E_cheb_Seff, N1, N2, chi_1, chi_2);
-    *hyp_O_S_eff = Clenshaw_Chebyshev_2D((*par).Re_O_cheb_Seff, N1, N2, chi_1, chi_2) + I * Clenshaw_Chebyshev_2D((*par).Im_O_cheb_Seff, N1, N2, chi_1, chi_2);
-
+  if(iDom == (*par).Dom_ptcl){ // values on the D2 grid (get_Puncture_EffectiveSource)
+    *hyp_E_S_eff = (*par).Re_E_Seff_grid[j1][j2] + I * (*par).Im_E_Seff_grid[j1][j2];
+    *hyp_O_S_eff = (*par).Re_O_Seff_grid[j1][j2] + I * (*par).Im_O_Seff_grid[j1][j2];
   }
   else{
     *hyp_E_S_eff = 0; 

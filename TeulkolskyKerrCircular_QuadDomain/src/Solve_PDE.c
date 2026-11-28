@@ -56,16 +56,12 @@ int main()
 						
 					
 						if(par.TEST_Func_FLAG==0){
-							// Puncture and effective source for s = -2: not implemented yet (set_parameters stops before this point)
-							output_Puncture_at_Boundary(&par);	
-							output_EffectiveSource(&par);
-							if(par.rho_min!=0){
-								output_PunctureField(&par);
-								free_puncture_domain(&par);
+							get_Puncture_EffectiveSource(&par); // puncture on the D1-D2 interface, effective source on the D2 grid
+							if(par.rho_min!=0){                 // annulus D2: ring test of puncture and source, then stop
+								Puncture_Ring_Test(&par);
 								free_external_data(&par);
-								exit(-1);
+								exit(0);
 							}
-									
 						}
 													
 						//----------------------------------------------

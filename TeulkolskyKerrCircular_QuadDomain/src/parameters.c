@@ -31,10 +31,6 @@ void set_parameters(parameters *par, int N, int m, double r0_over_M, double a_ov
 	}
 	
 	(*par).spin = -2; //Field's spin weight: this code is for s = -2 (Weyl scalar psi_4); the scalar field is in ScalarKerrCircular_QuadDomain
-	if((*par).TEST_Func_FLAG==0){
-		fprintf(stderr, "Error in set_parameters: puncture and effective source for spin = %d not implemented yet; use TEST_Func_FLAG = 1\n", (*par).spin);
-		exit(1);
-	}
 	(*par).m = m; //Azimutal Mode
 
 
@@ -68,8 +64,8 @@ void set_parameters(parameters *par, int N, int m, double r0_over_M, double a_ov
 	sprintf((*par).grid_1_PuncSeff, "Gauss"); //Grid 	
 	(*par).N1_PuncSeff = 50;
 
-	sprintf((*par).grid_2_PuncSeff, "Radau_RHS"); //Grid 
-	(*par).N2_PuncSeff = 50;
+	// along chi_2 the effective source is evaluated on the D2 grid of the solver: grid_2_PuncSeff and N2_PuncSeff
+	// are set from D2 below (Puncture_EffectiveSource.c)
 	
 	
 	//INPUT NUMERICAL RESOLUTION------------------------------------
@@ -140,6 +136,8 @@ void set_parameters(parameters *par, int N, int m, double r0_over_M, double a_ov
 	//DIRECTION 2
 	sprintf((*par).grid_2[iDom], "Radau_RHS"); //Grid
 	(*par).N2[iDom]   =  N2 ; //Resolution 
+	sprintf((*par).grid_2_PuncSeff, "%s", (*par).grid_2[iDom]); //effective source along chi_2: on the D2 grid
+	(*par).N2_PuncSeff = (*par).N2[iDom];
 	
 	(*par).AnMR_x_boundary_2[iDom]= 1.; //AnMR at Left (-1) or Right (1) Boundary
 	(*par).AnMR_kappa_2[iDom] = 0.; //AnMR Parameter

@@ -80,6 +80,7 @@ typedef struct PARAMETERS{
     		*Re_O_cheb_phi_Punc, *Re_O_cheb_phi_Punc_sigma, *Re_O_cheb_phi_Punc_y,
 			*Im_E_cheb_phi_Punc, *Im_E_cheb_phi_Punc_sigma, *Im_E_cheb_phi_Punc_y,
 			*Im_O_cheb_phi_Punc, *Im_O_cheb_phi_Punc_sigma, *Im_O_cheb_phi_Punc_y;
+	double	**Re_E_Seff_grid, **Im_E_Seff_grid, **Re_O_Seff_grid, **Im_O_Seff_grid; // effective source on the D2 grid [j1][j2]
 
 	double complex s;
 
@@ -182,6 +183,9 @@ int solve_equations(parameters *par, double *X);
 // Routines in "load_data.c"
 void free_external_data(parameters *par);
 void free_puncture_domain(parameters *par);
+// Puncture_EffectiveSource.c
+void get_Puncture_EffectiveSource(parameters *par);
+void Puncture_Ring_Test(parameters *par);
 
 
 

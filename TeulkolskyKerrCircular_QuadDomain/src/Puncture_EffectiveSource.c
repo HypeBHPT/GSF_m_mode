@@ -1,0 +1,216 @@
+#include "Solve_PDE.h"
+#include "effsource_comoving_C.h"
+#include "esdd_api.h"
+#include <gsl/gsl_errno.h>
+//-------------------------------------------------------------------------------------------------------
+// Puncture and effective source for s = -2 (Barry Wardell and Sam Upton; ExternalCodes/TeukolskyKerr_EffectiveSource).
+//
+// Their code gives, for the m-mode (normalised as in Ref. 7: no 1/(2 pi)) at Boyer-Lindquist (r, theta):
+//   the puncture psi4_P and its derivatives in the comoving coordinates X = (r - r0)/B, Y = -M rho0 cos(theta)
+//   (double precision, kerr-circular-comoving_C.c), and the effective source O[psi4_P] (double-double, dd/).
+// The hyperboloidal field of this code is Psi/Z with Psi = zeta^4 psi4, zeta = r - i a x, x = cos(theta), and Z of
+// func_Z (north: x = sqrt(y), south: x = -sqrt(y)). The even and odd fields are
+//   f_E = (f_N + f_S)/2,   f_O = (f_N - f_S)/(2 sqrt(y)).
+// The source of the field equations, F = A[phi] - S, is S = -A[phi_P] = SOURCE_FAC * zeta^4 O[psi4_P]/Z
+// (SOURCE_FAC fixed by the ring test, Puncture_Ring_Test).
+//
+// Sampling (Gauss in chi_1 avoids y = 0, where the odd split is 0/0):
+//   - puncture on the D1-D2 interface (chi_2 = 1): Gauss grid in chi_1 (N1_PuncSeff), 1D Chebyshev coefficients
+//     of phi_P, d phi_P/d sigma, d phi_P/d y (used by the jump conditions in FieldEqs.c);
+//   - effective source: on the D2 grid of the solver along chi_2 (no interpolation; N2_PuncSeff = N2), and along
+//     chi_1 on a Gauss grid, interpolated to the Lobatto nodes (the source is smooth in chi_1).
+//-------------------------------------------------------------------------------------------------------
+#define SOURCE_FAC(Sigma) (2.*(Sigma))   // S = -A[phi_P]: A[phi_P] = -2 Sigma zeta^4 O[psi4_P]/Z (ring test)
+
+typedef struct PUNC_SAMPLE{
+	double complex PE, PO, PE_s, PO_s, PE_y, PO_y, SE, SO;
+} punc_sample;
+//-------------------------------------------------------------------------------------------------------
+static void puncture_at(parameters *par, double chi_1, double chi_2, int derivs, int source, punc_sample *out){
+	// Even/odd hyperboloidal puncture (and d/dsigma, d/dy if derivs) and source (if source) at (chi_1, chi_2) of D2
+	int m = (*par).m, NS;
+	double a = (*par).a_over_M, r0 = (*par).r0_over_M, alpha = a/sqrt(r0), B = sqrt((sqr(alpha) + r0 - 2.)/r0),
+		   r, dr_dsigma;
+	func_derivs_2D sigma, y;
+	double complex F[2], Fs[2], Fy[2], S[2];
+
+	get_sigma(par, (*par).Dom_ptcl, chi_1, chi_2, &sigma);
+	get_y(par, (*par).Dom_ptcl, chi_1, chi_2, &y);
+	if( !(y.d0 > 0.) ){
+		fprintf(stderr, "Error in puncture_at: y = %3.15e <= 0 at (chi_1, chi_2) = (%3.15e, %3.15e); the even/odd split needs y > 0\n", y.d0, chi_1, chi_2);
+		exit(1);
+	}
+	func_r_of_sigma(par, sigma.d0, &r, &dr_dsigma);
+
+	for(int k=0; k<2; k++){
+		NS = k==0 ? 1 : -1;
+		double x = NS*sqrt(y.d0), theta = acos(x), pr, pi;
+		struct coordinate c = {.t = 0., .r = r, .theta = theta, .phi = 0., .y = y.d0, .NSFLAG = NS};
+		double complex zeta = r - I*a*x, zeta3 = zeta*zeta*zeta, zeta4 = zeta3*zeta, psi4, Z, dlnZ_dsigma, dlnZ_dy;
+
+		func_Z(par, sigma.d0, y.d0, NS, &Z, &dlnZ_dsigma, &dlnZ_dy);
+		effsource_Psi4S_m(m, c, &pr, &pi);
+		psi4 = pr + I*pi;
+		F[k] = zeta4*psi4/Z;
+
+		if(derivs){
+			double dXr, dXi, dYr, dYi;
+			effsource_Psi4S_m_derivs(m, c, &dXr, &dXi, &dYr, &dYi);
+			double complex dpsi4_dr = (dXr + I*dXi)/B,              // X = (r - r0)/B
+						   dpsi4_dx = -r0*(dYr + I*dYi),            // Y = -M rho0 x, rho0 = r0/M (M = 1)
+						   dPsi_dsigma = (4.*zeta3*psi4 + zeta4*dpsi4_dr)*dr_dsigma,
+						   dPsi_dy = (-4.*I*a*zeta3*psi4 + zeta4*dpsi4_dx)/(2.*x);   // x^2 = y
+			Fs[k] = dPsi_dsigma/Z - F[k]*dlnZ_dsigma;
+			Fy[k] = dPsi_dy/Z - F[k]*dlnZ_dy;
+		}
+		if(source){
+			double orr, oi, Sigma = sqr(r) + sqr(a*x);
+			effsource_OPsi4S_m_dd(m, r, theta, y.d0, NS, &orr, &oi);
+			S[k] = SOURCE_FAC(Sigma)*zeta4*(orr + I*oi)/Z;
+		}
+	}
+	double sq = sqrt(y.d0);
+	(*out).PE = 0.5*(F[0] + F[1]);
+	(*out).PO = 0.5*(F[0] - F[1])/sq;
+	if(derivs){
+		(*out).PE_s = 0.5*(Fs[0] + Fs[1]);
+		(*out).PO_s = 0.5*(Fs[0] - Fs[1])/sq;
+		(*out).PE_y = 0.5*(Fy[0] + Fy[1]);
+		(*out).PO_y = 0.5*(Fy[0] - Fy[1])/sq - 0.25*(F[0] - F[1])/(sq*y.d0);
+	}
+	if(source){
+		(*out).SE = 0.5*(S[0] + S[1]);
+		(*out).SO = 0.5*(S[0] - S[1])/sq;
+	}
+	return;
+}
+//-------------------------------------------------------------------------------------------------------
+static void chi1_lines_to_grid(parameters *par, int field, double complex **line_vals, double **Re_grid, double **Im_grid){
+	// line_vals[j2][i1]: values on the Gauss grid in chi_1 for each chi_2 node j2 of D2 -> Lobatto nodes of D2
+	int iDom = (*par).Dom_ptcl, N1 = (*par).N1[iDom], N2 = (*par).N2[iDom], N1g = (*par).N1_PuncSeff;
+	double *re = dvector(0, N1g), *im = dvector(0, N1g), *cre = dvector(0, N1g), *cim = dvector(0, N1g);
+	(void) field;
+	for(int j2=0; j2<=N2; j2++){
+		for(int i1=0; i1<=N1g; i1++){ re[i1] = creal(line_vals[j2][i1]); im[i1] = cimag(line_vals[j2][i1]); }
+		Chebyshev_Coefficients(re, cre, N1g, (*par).grid_1_PuncSeff);
+		Chebyshev_Coefficients(im, cim, N1g, (*par).grid_1_PuncSeff);
+		for(int j1=0; j1<=N1; j1++){
+			Re_grid[j1][j2] = Clenshaw_Chebyshev(cre, N1g, (*par).grid_chi_1[iDom][j1]);
+			Im_grid[j1][j2] = Clenshaw_Chebyshev(cim, N1g, (*par).grid_chi_1[iDom][j1]);
+		}
+	}
+	free_dvector(re, 0, N1g); free_dvector(im, 0, N1g); free_dvector(cre, 0, N1g); free_dvector(cim, 0, N1g);
+}
+//-------------------------------------------------------------------------------------------------------
+static void sample_D2_lines(parameters *par, int source, double complex **PE, double complex **PO, double complex **SE, double complex **SO){
+	// Puncture (and source) on the Gauss grid in chi_1 for every chi_2 node of the D2 solver grid
+	int iDom = (*par).Dom_ptcl, N2 = (*par).N2[iDom], N1g = (*par).N1_PuncSeff;
+	#pragma omp parallel for collapse(2) schedule(dynamic)
+	for(int j2=0; j2<=N2; j2++){
+		for(int i1=0; i1<=N1g; i1++){
+			punc_sample p;
+			puncture_at(par, get_grid((*par).grid_1_PuncSeff, i1, N1g), (*par).grid_chi_2[iDom][j2], 0, source, &p);
+			PE[j2][i1] = p.PE; PO[j2][i1] = p.PO;
+			if(source){ SE[j2][i1] = p.SE; SO[j2][i1] = p.SO; }
+		}
+	}
+}
+//-------------------------------------------------------------------------------------------------------
+static double complex **cmatrix_alloc(int n1, int n2){
+	double complex **a = (double complex **) malloc((size_t)(n1+1)*sizeof(double complex *));
+	for(int i=0; i<=n1; i++) a[i] = (double complex *) malloc((size_t)(n2+1)*sizeof(double complex));
+	return a;
+}
+static void cmatrix_free(double complex **a, int n1){
+	for(int i=0; i<=n1; i++) free(a[i]);
+	free(a);
+}
+//-------------------------------------------------------------------------------------------------------
+void get_Puncture_EffectiveSource(parameters *par){
+	int iDom = (*par).Dom_ptcl, N1 = (*par).N1[iDom], N2 = (*par).N2[iDom], N1g = (*par).N1_PuncSeff;
+	double t0 = omp_get_wtime();
+
+	if( (*par).N2_PuncSeff != N2 || strcmp((*par).grid_2_PuncSeff, (*par).grid_2[iDom]) != 0 ){
+		fprintf(stderr, "Error in get_Puncture_EffectiveSource: the source is evaluated on the D2 grid along chi_2 (N2_PuncSeff = %d, grid %s; D2: N2 = %d, grid %s)\n",
+			(*par).N2_PuncSeff, (*par).grid_2_PuncSeff, N2, (*par).grid_2[iDom]);
+		exit(1);
+	}
+	if( N1g < N1 )
+		fprintf((*par).fout, "WARNING: N1_PuncSeff = %d < N1 = %d (Gauss samples in chi_1 for the puncture and source)\n", N1g, N1);
+
+	gsl_set_error_handler_off(); // GSL special functions in kerr-circular-comoving_C.c: return their best value
+	effsource_init(1., (*par).a_over_M);
+	effsource_set_particle((*par).r0_over_M);
+	effsource_dd_init(1., (*par).a_over_M);
+	effsource_dd_set_particle((*par).r0_over_M);
+
+	//Puncture and its derivatives on the D1-D2 interface (chi_2 = 1): 1D Chebyshev coefficients in chi_1
+	double *v[12], **c[12] = {&(*par).Re_E_cheb_phi_Punc, &(*par).Im_E_cheb_phi_Punc, &(*par).Re_O_cheb_phi_Punc, &(*par).Im_O_cheb_phi_Punc,
+							  &(*par).Re_E_cheb_phi_Punc_sigma, &(*par).Im_E_cheb_phi_Punc_sigma, &(*par).Re_O_cheb_phi_Punc_sigma, &(*par).Im_O_cheb_phi_Punc_sigma,
+							  &(*par).Re_E_cheb_phi_Punc_y, &(*par).Im_E_cheb_phi_Punc_y, &(*par).Re_O_cheb_phi_Punc_y, &(*par).Im_O_cheb_phi_Punc_y};
+	for(int k=0; k<12; k++){ v[k] = dvector(0, N1g); *c[k] = dvector(0, N1g); }
+	#pragma omp parallel for schedule(dynamic)
+	for(int i1=0; i1<=N1g; i1++){
+		punc_sample p;
+		puncture_at(par, get_grid((*par).grid_1_PuncSeff, i1, N1g), 1., 1, 0, &p);
+		double complex f[6] = {p.PE, p.PO, p.PE_s, p.PO_s, p.PE_y, p.PO_y};
+		for(int q=0; q<6; q++){ v[2*q][i1] = creal(f[q]); v[2*q+1][i1] = cimag(f[q]); }
+	}
+	for(int k=0; k<12; k++){ Chebyshev_Coefficients(v[k], *c[k], N1g, (*par).grid_1_PuncSeff); free_dvector(v[k], 0, N1g); }
+
+	//Effective source on the D2 grid
+	double complex **PE = cmatrix_alloc(N2, N1g), **PO = cmatrix_alloc(N2, N1g), **SE = cmatrix_alloc(N2, N1g), **SO = cmatrix_alloc(N2, N1g);
+	sample_D2_lines(par, 1, PE, PO, SE, SO);
+	(*par).Re_E_Seff_grid = dmatrix(0, N1, 0, N2); (*par).Im_E_Seff_grid = dmatrix(0, N1, 0, N2);
+	(*par).Re_O_Seff_grid = dmatrix(0, N1, 0, N2); (*par).Im_O_Seff_grid = dmatrix(0, N1, 0, N2);
+	chi1_lines_to_grid(par, 0, SE, (*par).Re_E_Seff_grid, (*par).Im_E_Seff_grid);
+	chi1_lines_to_grid(par, 1, SO, (*par).Re_O_Seff_grid, (*par).Im_O_Seff_grid);
+	cmatrix_free(PE, N2); cmatrix_free(PO, N2); cmatrix_free(SE, N2); cmatrix_free(SO, N2);
+
+	fprintf((*par).fout, "Puncture and effective source: %d interface points, %d x %d source points (x2 hemispheres), %3.3e s\n",
+		N1g+1, N2+1, N1g+1, omp_get_wtime() - t0);
+	return;
+}
+//-------------------------------------------------------------------------------------------------------
+void Puncture_Ring_Test(parameters *par){
+	// rho_min > 0 (D2 is an annulus around the particle): the puncture is smooth there, so the operator of the
+	// field equations applied to it (spectral derivatives) must give A[phi_P] = -S. Prints max |A[phi_P] + S|.
+	int iDom = (*par).Dom_ptcl, N1 = (*par).N1[iDom], N2 = (*par).N2[iDom], N1g = (*par).N1_PuncSeff, ntotal = (*par).Ntotal + 1;
+	double *X = dvector(0, (*par).Ntotal), **g[4];
+	double complex **PE = cmatrix_alloc(N2, N1g), **PO = cmatrix_alloc(N2, N1g);
+	for(int k=0; k<4; k++) g[k] = dmatrix(0, N1, 0, N2);
+	fill0_dvector(X, 0, ntotal);
+	sample_D2_lines(par, 0, PE, PO, NULL, NULL);
+	chi1_lines_to_grid(par, 0, PE, g[0], g[1]);
+	chi1_lines_to_grid(par, 1, PO, g[2], g[3]);
+	for(int j2=0; j2<=N2; j2++) for(int j1=0; j1<=N1; j1++) for(int k=0; k<4; k++) X[Index(par, iDom, k, j1, j2)] = g[k][j1][j2];
+
+	derivs_2D W;
+	allocate_derivs_2D(&W, ntotal);
+	copy_X_to_W(par, X, W);
+	Get_Derivatives(par, W);
+	double resE = 0., resO = 0., AE = 0., AO = 0., SEm = 0., SOm = 0.;
+	int jE1 = 0, jE2 = 0;
+	for(int j2=0; j2<=N2; j2++){
+		for(int j1=0; j1<=N1; j1++){
+			complex_derivs_2D phiE, phiO;
+			double complex S_E, S_O, A_E, A_O;
+			get_ComplexField(par, Index(par, iDom, 0, j1, j2), Index(par, iDom, 1, j1, j2), W, &phiE);
+			get_ComplexField(par, Index(par, iDom, 2, j1, j2), Index(par, iDom, 3, j1, j2), W, &phiO);
+			A_E = Diff_OperatorE(par, phiE, phiO, iDom, j1, j2);
+			A_O = Diff_OperatorO(par, phiE, phiO, iDom, j1, j2);
+			HyperboloidalEffectiveSource(par, iDom, j1, j2, &S_E, &S_O);
+			if(cabs(A_E + S_E) > resE){ resE = cabs(A_E + S_E); jE1 = j1; jE2 = j2; }
+			resO = fmax(resO, cabs(A_O + S_O));
+			AE = fmax(AE, cabs(A_E)); AO = fmax(AO, cabs(A_O)); SEm = fmax(SEm, cabs(S_E)); SOm = fmax(SOm, cabs(S_O));
+		}
+	}
+	fprintf((*par).fout, "Ring test (rho_min = %g, N1 = %d, N2 = %d, N1_PuncSeff = %d): max|A_E + S_E| = %3.3e (max|A_E| = %3.3e, max|S_E| = %3.3e, worst node j1 = %d, j2 = %d); max|A_O + S_O| = %3.3e (max|A_O| = %3.3e, max|S_O| = %3.3e)\n",
+		(*par).rho_min, N1, N2, N1g, resE, AE, SEm, jE1, jE2, resO, AO, SOm);
+
+	free_derivs_2D(&W, ntotal);
+	for(int k=0; k<4; k++) free_dmatrix(g[k], 0, N1, 0, N2);
+	cmatrix_free(PE, N2); cmatrix_free(PO, N2);
+	free_dvector(X, 0, (*par).Ntotal);
+	return;
+}

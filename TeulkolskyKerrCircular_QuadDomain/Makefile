@@ -49,7 +49,7 @@ DEPS = $(INCD)/$(wildcard *.h)
 
 
 #set of source .c files
-SRC = load_data.c test_routines.c hyperboloidal_functions.c parameters.c Coordinates.c IndexRoutines.c solve_equations.c derivatives.c FieldEqs.c Allocate.c get_InitialGuess.c debug.c newton.c newton_direct.c output.c Solve_PDE.c spectral_utilities.c utilities.c FuncAndJacobian.c
+SRC = Puncture_EffectiveSource.c load_data.c test_routines.c hyperboloidal_functions.c parameters.c Coordinates.c IndexRoutines.c solve_equations.c derivatives.c FieldEqs.c Allocate.c get_InitialGuess.c debug.c newton.c newton_direct.c output.c Solve_PDE.c spectral_utilities.c utilities.c FuncAndJacobian.c
   
 #set of object .o files
 OBJS = $(SRC:.c=.o) $(EFFSRC_C:.c=.o) $(EFFSRC_CXX:.cpp=.o)
