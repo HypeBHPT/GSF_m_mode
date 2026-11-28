@@ -343,107 +343,67 @@ void get_HypDerv_from_BLDerv(parameters *par, double sigma, double y, int FLAG_N
   }
   //----------------------------------------------------------------------------------------
 void Check_Seff_from_Punc(parameters *par){
-  int Ntotal = (*par).Ntotal,
+  // Ring test (rho_min > 0, D2 is an annulus around the particle): the puncture is smooth there, so the operator of
+  // the field equations applied to it (spectral derivatives on the solver grid) must give A[phi_P] = -S (F = A[phi_R] - S, phi_R = phi - phi_P, A[phi] = 0 away from the particle).
+  // Prints max|A[phi_P] + S| over the D2 nodes; writes Seff, A[phi_P] and |A[phi_P] + S| on the solver grid.
+  int Ntotal = (*par).Ntotal, ntotal = Ntotal + 1,
       N1_PuncSeff = (*par).N1_PuncSeff, N2_PuncSeff = (*par).N2_PuncSeff, idom = (*par).Dom_ptcl,
-      N1 = (*par).N1[idom], N2=(*par).N2[idom], i1, i2;
-  
+      N1 = (*par).N1[idom], N2 = (*par).N2[idom], i1, i2, jw1 = 0, jw2 = 0;
   func_derivs_2D sigma, y;
-
-  double *X_Punc=dvector(0,Ntotal),
-         *Seff = dvector(0, Ntotal), 
-         *A_Punc_Bulk = dvector(0, Ntotal);
-  
-  fill0_dvector(X_Punc, 0, Ntotal);
-  fill0_dvector(Seff, 0, Ntotal);
-  fill0_dvector(A_Punc_Bulk, 0, Ntotal);  
-  
-
-  FILE *fp_seff, *fp_Apunc, *fp_error;
-  char fn_seff[900], fn_Apunc[900], fn_error[900];
-  sprintf(fn_seff, "data/%s/Seff_in_SolverGrid.dat", (*par).SimName);
-  fp_seff = fopen(fn_seff, "w");
-  fprintf(fp_seff, "#1: chi1\t 2:chi2\t 3: chi1\t 4:chi2\t 5:Re(Seff)\t 6:Im(Seff)\n");
-
-  sprintf(fn_Apunc, "data/%s/A_Punc_in_SolverGrid.dat", (*par).SimName);
-  fp_Apunc = fopen(fn_Apunc, "w");
-  fprintf(fp_Apunc, "#1: chi1\t 2:chi2\t 3: sigma\t 4:y\t 5:Re(Punc)\t 6:Im(Punc)\n");
-
-  sprintf(fn_error, "data/%s/Error_Seff_Apunc.dat", (*par).SimName);
-  fp_error = fopen(fn_error, "w");
-  fprintf(fp_error, "#1: chi1\t 2:chi2\t 3: sigma\t 4:y\t 5:Re(Error)\t 6:Im(Error)\n");
-
-      for(i1=0; i1<=N1; i1++){
-        double chi_1 = (*par).grid_chi_1[idom][i1];
-        for(i2=0; i2<=N2; i2++){
-          double chi_2 = (*par).grid_chi_2[idom][i2];
-          get_sigma(par, idom, chi_1, chi_2, &sigma);
-          get_y(par, idom, chi_1, chi_2, &y);
-          int Indx_Re = Index(par, idom, 0, i1, i2),
-              Indx_Im = Index(par, idom, 1, i1, i2);
-
-  
-          
-        
-          X_Punc[Indx_Re] = Clenshaw_Chebyshev_2D((*par).Re_cheb_PuncField, N1_PuncSeff, N2_PuncSeff, chi_1, chi_2) + sigma.d0; 
-          X_Punc[Indx_Im] = Clenshaw_Chebyshev_2D((*par).Im_cheb_PuncField, N1_PuncSeff, N2_PuncSeff, chi_1, chi_2) + y.d0; 
-
-          
-
-          
-          Seff[Indx_Re] = Clenshaw_Chebyshev_2D((*par).Re_cheb_Seff, N1_PuncSeff, N2_PuncSeff, chi_1, chi_2); 
-          Seff[Indx_Im] = Clenshaw_Chebyshev_2D((*par).Im_cheb_Seff, N1_PuncSeff, N2_PuncSeff, chi_1, chi_2); 
-
-
-          fprintf(fp_seff, "%3.15e\t %3.15e\t %3.15e\t %3.15e\t %3.15e\t %3.15e\n", chi_1, chi_2, sigma.d0, y.d0, Seff[Indx_Re], Seff[Indx_Im]);
-          
-
-        }
-        fprintf(fp_seff, "\n");
-      }
-      fclose(fp_seff);
-
-  J_times_DX(par, X_Punc, X_Punc, A_Punc_Bulk);
-  
+  double *X_Punc = dvector(0, Ntotal), res = 0., Amax = 0., Smax = 0.;
+  fill0_dvector(X_Punc, 0, ntotal);
 
   for(i1=0; i1<=N1; i1++){
     double chi_1 = (*par).grid_chi_1[idom][i1];
     for(i2=0; i2<=N2; i2++){
       double chi_2 = (*par).grid_chi_2[idom][i2];
+      X_Punc[Index(par, idom, 0, i1, i2)] = Clenshaw_Chebyshev_2D((*par).Re_cheb_PuncField, N1_PuncSeff, N2_PuncSeff, chi_1, chi_2);
+      X_Punc[Index(par, idom, 1, i1, i2)] = Clenshaw_Chebyshev_2D((*par).Im_cheb_PuncField, N1_PuncSeff, N2_PuncSeff, chi_1, chi_2);
+    }
+  }
+
+  derivs_2D W;
+  allocate_derivs_2D(&W, ntotal);
+  copy_X_to_W(par, X_Punc, W);
+  Get_Derivatives(par, W);
+
+  FILE *fp_seff, *fp_Apunc, *fp_error;
+  char fn_seff[900], fn_Apunc[900], fn_error[900];
+  sprintf(fn_seff, "data/%s/Seff_in_SolverGrid.dat", (*par).SimName);
+  sprintf(fn_Apunc, "data/%s/A_Punc_in_SolverGrid.dat", (*par).SimName);
+  sprintf(fn_error, "data/%s/Error_Seff_Apunc.dat", (*par).SimName);
+  fp_seff = fopen(fn_seff, "w"); fp_Apunc = fopen(fn_Apunc, "w"); fp_error = fopen(fn_error, "w");
+  fprintf(fp_seff, "#1: chi1\t 2:chi2\t 3: sigma\t 4:y\t 5:Re(Seff)\t 6:Im(Seff)\n");
+  fprintf(fp_Apunc, "#1: chi1\t 2:chi2\t 3: sigma\t 4:y\t 5:Re(A[Punc])\t 6:Im(A[Punc])\n");
+  fprintf(fp_error, "#1: chi1\t 2:chi2\t 3: sigma\t 4:y\t 5:|Re(A[Punc] + Seff)|\t 6:|Im(A[Punc] + Seff)|\n");
+
+  for(i1=0; i1<=N1; i1++){
+    double chi_1 = (*par).grid_chi_1[idom][i1];
+    for(i2=0; i2<=N2; i2++){
+      double chi_2 = (*par).grid_chi_2[idom][i2];
+      complex_derivs_2D phi;
+      double complex A_phi, S_phi;
       get_sigma(par, idom, chi_1, chi_2, &sigma);
       get_y(par, idom, chi_1, chi_2, &y);
-      int Indx_Re = Index(par, idom, 0, i1, i2),
-          Indx_Im = Index(par, idom, 1, i1, i2);
-          
-      fprintf(fp_Apunc, "%3.15e\t %3.15e\t %3.15e\t %3.15e\t %3.15e\t %3.15e\n", chi_1, chi_2, sigma.d0, y.d0, A_Punc_Bulk[Indx_Re], A_Punc_Bulk[Indx_Im]);
-      fprintf(fp_error, "%3.15e\t %3.15e\t %3.15e\t %3.15e\t %3.15e\t %3.15e\n", chi_1, chi_2, sigma.d0, y.d0, 
-        fabs(A_Punc_Bulk[Indx_Re]-Seff[Indx_Re]), fabs(A_Punc_Bulk[Indx_Im]-Seff[Indx_Im]));
+      get_ComplexField(par, Index(par, idom, 0, i1, i2), Index(par, idom, 1, i1, i2), W, &phi);
+      A_phi = Diff_Operator(par, phi, idom, i1, i2, 0);
+      S_phi = HyperboloidalEffectiveSource(par, idom, i1, i2);
+      if(cabs(A_phi + S_phi) > res){ res = cabs(A_phi + S_phi); jw1 = i1; jw2 = i2; }
+      Amax = fmax(Amax, cabs(A_phi)); Smax = fmax(Smax, cabs(S_phi));
+
+      fprintf(fp_seff, "%3.15e\t %3.15e\t %3.15e\t %3.15e\t %3.15e\t %3.15e\n", chi_1, chi_2, sigma.d0, y.d0, creal(S_phi), cimag(S_phi));
+      fprintf(fp_Apunc, "%3.15e\t %3.15e\t %3.15e\t %3.15e\t %3.15e\t %3.15e\n", chi_1, chi_2, sigma.d0, y.d0, creal(A_phi), cimag(A_phi));
+      fprintf(fp_error, "%3.15e\t %3.15e\t %3.15e\t %3.15e\t %3.15e\t %3.15e\n", chi_1, chi_2, sigma.d0, y.d0,
+        fabs(creal(A_phi + S_phi)), fabs(cimag(A_phi + S_phi)));
     }
-    fprintf(fp_Apunc, "\n");
-    fprintf(fp_error, "\n");
+    fprintf(fp_seff, "\n"); fprintf(fp_Apunc, "\n"); fprintf(fp_error, "\n");
   }
-  fclose(fp_Apunc);
-  fclose(fp_error);
+  fclose(fp_seff); fclose(fp_Apunc); fclose(fp_error);
 
-  double error = 0.;
-  int iF;
-  for(iF=0; iF<nFields; iF++){
-    for(i1=0; i1<=N1; i1++){
-      for(i2=0; i2<=N2; i2++){
-        int II = Index(par, idom, iF, i1, i2);
-        printf("error = %3.5e, error_number= %3.5e\n", error, Seff[II] );
-        // if(fabs(A_Punc_Bulk[II] - Seff[II]) > error){
-          error +=1.e-5; // fabs(A_Punc_Bulk[II] - Seff[II]);
-        // }
-      }
-    }
-  }
-  printf("Error of Seff - Punc_Bulk = %3.15e\n", error);
-      
+  fprintf((*par).fout, "Ring test (rho_min = %g, N1 = %d, N2 = %d, N1_PuncSeff = %d, N2_PuncSeff = %d): max|A[phi_P] + S| = %3.3e (max|A[phi_P]| = %3.3e, max|S| = %3.3e, worst node j1 = %d, j2 = %d)\n",
+    (*par).rho_min, N1, N2, N1_PuncSeff, N2_PuncSeff, res, Amax, Smax, jw1, jw2);
 
-
+  free_derivs_2D(&W, ntotal);
   free_dvector(X_Punc, 0, Ntotal);
-  free_dvector(Seff, 0, Ntotal);
-  free_dvector(A_Punc_Bulk, 0, Ntotal);
-  
   return;
 }

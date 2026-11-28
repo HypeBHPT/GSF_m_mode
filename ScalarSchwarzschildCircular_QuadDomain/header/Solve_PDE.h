@@ -21,6 +21,10 @@
 #define Newton_floor  1.e-8  // stagnation after a BiCGStab failure counts as the residual floor (FLAG 2) if |F| < Newton_floor*|F_initial|,
                              // otherwise as a failure (FLAG 3). Seen (Teukolsky code): floor at |F|/|F_initial| ~ 1e-13 (N=30) to 1e-11 (N=80); real failures ~ 1e-3
 #define Newton_verb   1 
+#define ROW_SCALING   0      // 1: Newton and BiCGStab work with the row-scaled system (D J) DX = D F, D_j = 1/max_k|J_FD[j][k]| (JFD.row_scale;
+                             // Ref. 7 App. A): |F| below means |D F|, and Newton converges if |D F| < Newton_tol_scaled*|D F_initial|.
+                             // 0: unscaled system, |F| absolute against Newton_tol. Newton_stag and Newton_floor are relative in both cases.
+#define Newton_tol_scaled 1.e-14
 
 #define bicgstab_itmax 200
 #define bicgstab_decr 1.e-3
@@ -208,7 +212,7 @@ void free_derivs_2D(derivs_2D *v, int n);
 void Jacobian_FD(parameters *par, double *X, double **J);
 void Jacobian(parameters *par, double *X, double **J);
 void Jacobian_Local(parameters *par, double *X, double **J);
-int Newton_Status(double norm, double norm_prev);
+int Newton_Status(double norm, double norm_prev, double norm_initial);
 void Newton_Report(parameters *par, int FLAG);
 void JacobianBand(parameters *par, double *X, double **J);
 int newton_direct(parameters *par, double *X);
@@ -225,7 +229,11 @@ void Get_JFD_Components(parameters *par, double *X, JFD_Components *JFD);
 void Solve_JFD_UL(parameters *par, JFD_Components JFD, double *b);
 void PreCond(parameters *par, JFD_Components JFD, double *X, double *b, double *Y, double *res);
 void PreCondLU(parameters *par, double **J, int *indx, double *X, double *b, double *Y, double *res);
-int bicgstab(parameters *par, double *X, double *DX, double *F, double *normres, JFD_Components JFD);
+int bicgstab(parameters *par, double *X, double *DX, double *F, double *normres, JFD_Components JFD, double *D);
+void Get_Row_Scale(parameters *par, double *X, double *D);
+void Get_Row_Scale_from_JFD(parameters *par, JFD_Components JFD, double *D);
+double norm2_scaled(double *F, double *D, int n);
+void Residual_Report(parameters *par, double *X, double *D);
 int newton(parameters *par, double *X);
 int newton_error(parameters *par, double *X);
 

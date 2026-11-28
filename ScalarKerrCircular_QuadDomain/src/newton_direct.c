@@ -257,24 +257,31 @@ void JacobianBand(parameters *par, double *X, double **J)
 int newton_direct(parameters *par, double *X)
 {	// Newton Raphson Method, see pages 1, 2
 	int Ntotal = (*par).Ntotal, ntotal=Ntotal+1, *indx, iter=0, j, FLAG=0;
-	double *F, *DX, **J, d, norm, norm_prev;
+	double *F, *DX, **J, *D, *Dsc, d, norm, norm_prev, norm_initial;
 	
 	F     = dvector(0, Ntotal);
 	DX    = dvector(0, Ntotal);
+	D     = dvector(0, Ntotal);
 	
 	indx  = ivector(0, Ntotal);
 	J     = dmatrix(0, Ntotal, 0, Ntotal);
+
+	// row scaling D (as in the BiCGStab solver): Newton norms if ROW_SCALING == 1, scaled residual in the output.
+	// The LU itself needs no scaling: ludcmp chooses the pivots with implicit row scaling.
+	Get_Row_Scale(par, X, D);
+	Dsc = (ROW_SCALING == 1) ? D : NULL;
 
 	F_of_X(par, X, F);
 	// PrintVector(par, F, 0, Ntotal);
 	// exit(-1);
 
-	norm = norm2(F, ntotal);
+	norm = norm2_scaled(F, Dsc, ntotal);
+	norm_initial = norm;
 	
 	copy_dvector(DX, F, 0, ntotal); 
 	
 	if (Newton_verb == 1){
-		fprintf((*par).fout, " Newton Raphson Method: Initial Residual: \t |F| = %e \n", norm);
+		fprintf((*par).fout, " Newton Raphson Method (ROW_SCALING = %d): Initial Residual: \t |F| = %e, |D F| = %e \n", ROW_SCALING, norm2(F, ntotal), norm2_scaled(F, D, ntotal));
 		fprintf((*par).fout, " ------------------------------------------------------------------\n");
 		
 	}
@@ -331,8 +338,8 @@ int newton_direct(parameters *par, double *X)
 		// PrintVector(par, F, 0, Ntotal);
 	    // exit(-1);
 
-		norm = norm2(F, ntotal);
-		FLAG = Newton_Status(norm, norm_prev);
+		norm = norm2_scaled(F, Dsc, ntotal);
+		FLAG = Newton_Status(norm, norm_prev, norm_initial);
 		copy_dvector(DX, F, 0, ntotal); 
 		if (Newton_verb == 1){
 // 			printf(" Newton: iter = %3d \t Number of bicgstab-steps = %3d \t |F| = %e \n",
@@ -340,13 +347,15 @@ int newton_direct(parameters *par, double *X)
 				fprintf((*par).fout, "\n No Convergence of the Newton Raphson Method. Now exiting to system.\n\n");
 // 				exit(1);
 			}
-			fprintf((*par).fout," Newton: iter = %3d \t |F| = %e (%3.2e), %d \n", iter, norm, Newton_tol, FLAG);
+			fprintf((*par).fout," Newton: iter = %3d \t |F| = %e (%3.2e), %d \t |D F| = %e\n", iter, norm2(F, ntotal), ROW_SCALING == 1 ? Newton_tol_scaled*norm_initial : Newton_tol, FLAG, norm2_scaled(F, D, ntotal));
 		}	
 	}
 	Newton_Report(par, FLAG);
+	Residual_Report(par, X, D);
 
 	free_dvector(F,    0, Ntotal);
 	free_dvector(DX,   0, Ntotal);
+	free_dvector(D,    0, Ntotal);
 	free_ivector(indx, 0, Ntotal);
 	free_dmatrix(J,    0, Ntotal, 0, Ntotal);
 	return iter;

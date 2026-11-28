@@ -3,10 +3,11 @@
 int newton(parameters *par, double *X)
 {	// Newton Raphson Method, see pages 1, 2
 	int Ntotal = (*par).Ntotal, ntotal=Ntotal+1, iter=0, j, output_bicgstab=0, FLAG=0;
-	double *F, *DX, norm, norm_prev, norm_initial;
+	double *F, *DX, *D, *Dsc, norm, norm_prev, norm_initial, norm_F, norm_DF;
 	
 	F     = dvector(0, Ntotal);
 	DX    = dvector(0, Ntotal);
+	D     = dvector(0, Ntotal);
 
 	// FD preconditioner: for linear problems J_FD does not depend on X and is built only once (see JFD_REBUILD)
 	JFD_Components JFD;
@@ -16,15 +17,19 @@ int newton(parameters *par, double *X)
 	if (Newton_verb == 1){
 		fprintf((*par).fout, " FD preconditioner: construction + band LU time = %3.3e s\n", time_JFD);fflush(0);
 	}
+	// row scaling D (rows of J_FD equilibrated, as in the band LU): used by Newton and BiCGStab if ROW_SCALING == 1,
+	// and always for the scaled residual |D F| in the output
+	Get_Row_Scale_from_JFD(par, JFD, D);
+	Dsc = (ROW_SCALING == 1) ? D : NULL;
 
 	F_of_X(par, X, F);
 	// PrintVector(par, F, 0, Ntotal);
 
 
-	norm = norm2(F, ntotal);///sqrt(ntotal);	
+	norm = norm2_scaled(F, Dsc, ntotal);///sqrt(ntotal);	
 	norm_initial = norm;
 	if (Newton_verb == 1){
-		fprintf((*par).fout, " Newton Raphson Method: Initial Residual: \t |F| = %e \n", norm);fflush(0);
+		fprintf((*par).fout, " Newton Raphson Method (ROW_SCALING = %d): Initial Residual: \t |F| = %e, |D F| = %e \n", ROW_SCALING, norm2(F, ntotal), norm2_scaled(F, D, ntotal));fflush(0);
 		fprintf((*par).fout, " ------------------------------------------------------------------\n");fflush(0);
 		// exit(1);	
 	}
@@ -46,7 +51,7 @@ int newton(parameters *par, double *X)
 			free_bandMatrix(par, &JFD);
 			get_BandMatrix(par, X, &JFD);
 		}
-		output_bicgstab = bicgstab(par, X, DX, F, &normres, JFD);
+		output_bicgstab = bicgstab(par, X, DX, F, &normres, JFD, Dsc);
 		if (output_bicgstab < 0){ // -1: bicgstab_itmax reached, -10/-11: breakdown (rho/omega); DX is the best iterate so far
 			fprintf((*par).fout, "\n WARNING: BiCGStab did not converge (code %d), |r| = %e > tol = %e\n", output_bicgstab, normres, (*par).bicgstab_tol); fflush(0);
 		}
@@ -55,20 +60,22 @@ int newton(parameters *par, double *X)
 		for (j = 0; j < ntotal; j++) X[j] -= DX[j];
 
 		F_of_X(par, X, F);
-		norm = norm2(F, ntotal);///sqrt(ntotal);
-		FLAG = Newton_Status(norm, norm_prev);
+		norm = norm2_scaled(F, Dsc, ntotal);///sqrt(ntotal);
+		FLAG = Newton_Status(norm, norm_prev, norm_initial);
 		if(FLAG == 2 && output_bicgstab < 0 && norm > Newton_floor*norm_initial) FLAG = 3;
 		
 		if (Newton_verb == 1){
-			
-			if (isinf(norm) || isnan(norm) || norm > 1.0e+10) {
+			norm_F  = norm2(F, ntotal);
+			norm_DF = norm2_scaled(F, D, ntotal);
+			if (isinf(norm_F) || isnan(norm_F) || norm_F > 1.0e+10) {
 				fprintf((*par).fout, "\n No Convergence of the Newton Raphson Method. Now exiting to system.\n\n"); fflush(0);
 				exit(1);
 			}		
-			fprintf((*par).fout, " Newton: iter = %3d \t Number of bicgstab-steps = %3d \t |F| = %e (%3.2e), %d \n", iter, output_bicgstab, norm, Newton_tol, FLAG);
+			fprintf((*par).fout, " Newton: iter = %3d \t Number of bicgstab-steps = %3d \t |F| = %e (%3.2e), %d \t |D F| = %e\n", iter, output_bicgstab, norm_F, ROW_SCALING == 1 ? Newton_tol_scaled*norm_initial : Newton_tol, FLAG, norm_DF);
 		}	
 	}
 	Newton_Report(par, FLAG);
+	Residual_Report(par, X, D);
 
 	// PrintVector(par, F, 0, Ntotal);
 
@@ -84,14 +91,17 @@ int newton(parameters *par, double *X)
 	free_bandMatrix(par, &JFD);
 	free_dvector(F,    0, Ntotal);
 	free_dvector(DX,   0, Ntotal);
+	free_dvector(D,    0, Ntotal);
 	return iter;
 }
 //-----------------------------------------------------------------------------
-int Newton_Status(double norm, double norm_prev)
+int Newton_Status(double norm, double norm_prev, double norm_initial)
 {	// Newton stopping criterion, evaluated after each update:
-	// 1: converged to Newton_tol; 2: stagnation, the residual no longer decreases by at least 1/Newton_stag
+	// 1: converged to Newton_tol (ROW_SCALING 0, absolute) or Newton_tol_scaled*|D F_initial| (ROW_SCALING 1);
+	// 2: stagnation, the residual no longer decreases by at least 1/Newton_stag
 	//    (round-off floor of the discrete problem, which grows with the resolution); 0: continue
-	if(norm < Newton_tol) return 1;
+	double tol = (ROW_SCALING == 1) ? Newton_tol_scaled*norm_initial : Newton_tol;
+	if(norm < tol) return 1;
 	if(norm > Newton_stag*norm_prev) return 2;
 	return 0;
 }
@@ -107,16 +117,19 @@ void Newton_Report(parameters *par, int FLAG)
 	fflush(0);
 }
 //-----------------------------------------------------------------------------
-int bicgstab(parameters *par, double *X, double *DX, double *F, double *normres, JFD_Components JFD)
+int bicgstab(parameters *par, double *X, double *DX, double *F, double *normres, JFD_Components JFD, double *D)
 {	// Biconjugate Stabilized Gradient Method, see pages 1, 2, http://www.netlib.org/templates/
+	// D == NULL: solves J DX = F. D != NULL (ROW_SCALING): solves the row-scaled system (D J) DX = D F, with the
+	// preconditioner (D J_FD)^{-1} = J_FD^{-1} D^{-1}; r, s, normres and bicgstab_tol then refer to the scaled residual.
 	int Ntotal=(*par).Ntotal,ntotal=Ntotal+1, iter, n, converged = 0, nsteps = 0;
 	double alpha = 0., beta = 0., rho = 0., rho1 = 1., rhotol = 1e-50, omega = 1.0e-50, omegatol = 1e-50,
-		*p, *ph, *q, *r, *rt, *s, *sh, *t;
+		*p, *ph, *q, *r, *rt, *s, *sh, *t, *u;
 
 	p  = dvector(0, ntotal-1);		ph = dvector(0, ntotal-1);
 	q  = dvector(0, ntotal-1);		r  = dvector(0, ntotal-1);
 	s  = dvector(0, ntotal-1);		sh = dvector(0, ntotal-1);
 	rt = dvector(0, ntotal-1);		t  = dvector(0, ntotal-1);
+	u  = dvector(0, ntotal-1);	// D^{-1} p and D^{-1} s, input of the preconditioner (ROW_SCALING)
 	
 	
 	// JFD (FD preconditioner) is now built in newton() and passed as argument
@@ -155,7 +168,7 @@ int bicgstab(parameters *par, double *X, double *DX, double *F, double *normres,
 
 	// 	compute initial residual rt = r = p = F - J*DX
 	J_times_DX_W(par, W, Xpar, DX, r);	
-	for (n = 0; n < ntotal; n++) rt[n] = r[n] = p[n] = F[n] - r[n];
+	for (n = 0; n < ntotal; n++) rt[n] = r[n] = p[n] = (D == NULL) ? F[n] - r[n] : D[n]*(F[n] - r[n]);
 	
 
 	*normres = norm2(r, ntotal);
@@ -172,10 +185,12 @@ int bicgstab(parameters *par, double *X, double *DX, double *F, double *normres,
 		}
 		
 		// compute direction adjusting vector ph and scalar alpha :		
-		PreCond(par, JFD,  X, p, ph, &resprecond); //J_FD*ph=p (solve for ph)		
+		if (D == NULL) PreCond(par, JFD,  X, p, ph, &resprecond); //J_FD*ph=p (solve for ph)		
+		else{ for (n = 0; n < ntotal; n++) u[n] = p[n]/D[n];  PreCond(par, JFD, X, u, ph, &resprecond); } // (D J_FD)*ph = p
 		// PreCondLU(par, J, indx, X, p, ph, &res);
 		
 		J_times_DX_W(par, W, Xpar, ph, q);	// q = J*ph
+		if (D != NULL) for (n = 0; n < ntotal; n++) q[n] *= D[n]; // q = D J ph
 		alpha = rho/scalarproduct(rt, q, ntotal);
 		
 		for (n = 0; n < ntotal; n++) s[n] = r[n] - alpha * q[n];
@@ -190,10 +205,12 @@ int bicgstab(parameters *par, double *X, double *DX, double *F, double *normres,
 			break;
 		}
 		// compute stabilizer vector sh and scalar omega:
-		PreCond(par, JFD, X, s, sh, &resprecond);//J_FD*sh=s (solve for sh)
+		if (D == NULL) PreCond(par, JFD, X, s, sh, &resprecond);//J_FD*sh=s (solve for sh)
+		else{ for (n = 0; n < ntotal; n++) u[n] = s[n]/D[n];  PreCond(par, JFD, X, u, sh, &resprecond); } // (D J_FD)*sh = s
 		// PreCondLU(par, J, indx, X, s, sh, &res);
 
 		J_times_DX_W(par, W, Xpar, sh, t);	// t = J*sh
+		if (D != NULL) for (n = 0; n < ntotal; n++) t[n] *= D[n]; // t = D J sh
 		omega = scalarproduct(t, s, ntotal) / scalarproduct(t, t, ntotal);
 		
 		// compute new solution approximation:
@@ -216,6 +233,7 @@ int bicgstab(parameters *par, double *X, double *DX, double *F, double *normres,
 	free_dvector(q,  0, ntotal-1); 		free_dvector(r,  0, ntotal-1);
 	free_dvector(s,  0, ntotal-1); 		free_dvector(sh, 0, ntotal-1); 
 	free_dvector(rt, 0, ntotal-1); 		free_dvector(t,  0, ntotal-1);
+	free_dvector(u,  0, ntotal-1);
 	free_derivs_2D(&W, ntotal);			free_dvector(Xpar, 0, nPar);
 		
 	/* success! returns the number of BiCGStab steps (0 if the initial residual was already below tolerance) */
@@ -714,3 +732,87 @@ int newton_error(parameters *par, double *X)
 	return iter;
 }
 //-----------------------------------------------------------------------------
+// -------------------------------------------------------------------
+void Get_Row_Scale_from_JFD(parameters *par, JFD_Components JFD, double *D)
+{	// Row scaling of the Newton/BiCGStab system: D_j = JFD.row_scale[j] = 1/max_k|J_FD[j][k]| for the field rows,
+	// 1 for the nPar parameter rows
+	int Ntotal = (*par).Ntotal, n = (*par).ntotal - nPar, j;
+	for(j=0; j<=Ntotal; j++) D[j] = (j < n) ? JFD.row_scale[j] : 1.;
+}
+// -------------------------------------------------------------------
+void Get_Row_Scale(parameters *par, double *X, double *D)
+{	// Same D as Get_Row_Scale_from_JFD, from J_FD alone (no RCM ordering, no band LU): for newton_direct
+	int n = (*par).ntotal - nPar, N = n-1, NPar = nPar-1, j, k, maxcol = 2*nFields*STENCILSIZE;
+	double row_max;
+	JFD_Components JFD;
+
+	JFD.maxcol     = maxcol;
+	JFD.J_UL       = dmatrix(0, N, 0, maxcol-1);	fill0_dmatrix(JFD.J_UL,       0, n, 0, maxcol);
+	JFD.cols_J_UL  = imatrix(0, N, 0, maxcol-1);	fill0_imatrix(JFD.cols_J_UL,  0, n, 0, maxcol);
+	JFD.ncols_J_UL = ivector(0, N);					fill0_ivector(JFD.ncols_J_UL, 0, n);
+	if(nPar>0){
+		JFD.J_UR = dmatrix(0, N, 0, NPar);			fill0_dmatrix(JFD.J_UR, 0, n,    0, nPar);
+		JFD.J_LL = dmatrix(0, NPar, 0, N);			fill0_dmatrix(JFD.J_LL, 0, nPar, 0, n);
+		JFD.J_LR = dmatrix(0, NPar, 0, NPar);		fill0_dmatrix(JFD.J_LR, 0, nPar, 0, nPar);
+	}
+	Get_JFD_Matrix(par, X, &JFD);
+
+	for(j=0; j<n; j++){
+		row_max = 0.;
+		for(k=0; k < JFD.ncols_J_UL[j]; k++) row_max = dmaximum2(row_max, fabs(JFD.J_UL[j][k]));
+		D[j] = row_max > 0. ? 1./row_max : 1.;
+	}
+	for(j=n; j<=(*par).Ntotal; j++) D[j] = 1.;
+
+	free_dmatrix(JFD.J_UL, 0, N, 0, maxcol-1);
+	free_imatrix(JFD.cols_J_UL, 0, N, 0, maxcol-1);
+	free_ivector(JFD.ncols_J_UL, 0, N);
+	if(nPar>0){
+		free_dmatrix(JFD.J_UR, 0, N, 0, NPar);
+		free_dmatrix(JFD.J_LL, 0, NPar, 0, N);
+		free_dmatrix(JFD.J_LR, 0, NPar, 0, NPar);
+	}
+}
+// -------------------------------------------------------------------
+double norm2_scaled(double *F, double *D, int n)
+{	// |D F| (2-norm); D == NULL: |F|
+	int j;
+	double sum = 0.;
+	if(D == NULL) return norm2(F, n);
+	for(j=0; j<n; j++) sum += D[j]*F[j]*D[j]*F[j];
+	return sqrt(sum);
+}
+// -------------------------------------------------------------------
+void Residual_Report(parameters *par, double *X, double *D)
+{	// Residual of the final solution, unscaled |F| and row-scaled |D F|, split by domain and by grid-point class:
+	// interior (field equations) and the four edges x1 = +1 (j1 = 0), x1 = -1 (j1 = N1), x2 = +1 (j2 = 0), x2 = -1 (j2 = N2),
+	// whose rows hold the interface, pole or (degenerate) field equations chosen in BoundaryCondition; corners count in both edges.
+	int Ntotal = (*par).Ntotal, ntotal = Ntotal+1, iDom, iF, j1, j2, N1, N2, c, Indx;
+	double *F = dvector(0, Ntotal), maxF[5], maxDF[5];
+	const char *cname[5] = {"interior", "j1=0", "j1=N1", "j2=0", "j2=N2"};
+
+	F_of_X(par, X, F);
+	fprintf((*par).fout, " Residual of the solution: |F| = %e, |D F| = %e (max|F| / max|D F| per domain and grid-point class)\n",
+		norm2(F, ntotal), norm2_scaled(F, D, ntotal));
+	for(iDom=0; iDom<nDom; iDom++){
+		N1 = (*par).N1[iDom];	N2 = (*par).N2[iDom];
+		for(c=0; c<5; c++) maxF[c] = maxDF[c] = 0.;
+		for(j2=0; j2<=N2; j2++){
+			for(j1=0; j1<=N1; j1++){
+				int in[5] = { j1*j2*(j1-N1)*(j2-N2) != 0, j1 == 0, j1 == N1, j2 == 0, j2 == N2 };
+				for(iF=0; iF<nFields; iF++){
+					Indx = Index(par, iDom, iF, j1, j2);
+					for(c=0; c<5; c++) if(in[c]){
+						maxF[c]  = dmaximum2(maxF[c],  fabs(F[Indx]));
+						maxDF[c] = dmaximum2(maxDF[c], fabs(D[Indx]*F[Indx]));
+					}
+				}
+			}
+		}
+		fprintf((*par).fout, "   D%d:", iDom);
+		for(c=0; c<5; c++) fprintf((*par).fout, "  %s %8.2e / %8.2e", cname[c], maxF[c], maxDF[c]);
+		fprintf((*par).fout, "\n");
+	}
+	fflush(0);
+	free_dvector(F, 0, Ntotal);
+}

@@ -16,8 +16,15 @@
 
 #define Newton_itmin  2  
 #define Newton_itmax  6
-#define Newton_tol    1.e-12
+#define Newton_tol    1.e-12 // stop if |F| < Newton_tol ...
+#define Newton_stag   1.e-1  // ... or on stagnation, |F| > Newton_stag*|F_prev| (residual floor reached)
+#define Newton_floor  1.e-8  // stagnation after a BiCGStab failure counts as the residual floor (FLAG 2) if |F| < Newton_floor*|F_initial|,
+                             // otherwise as a failure (FLAG 3)
 #define Newton_verb   1 
+#define ROW_SCALING   0      // 1: Newton and BiCGStab work with the row-scaled system (D J) DX = D F, D_j = 1/max_k|J_FD[j][k]| (JFD.row_scale;
+                             // Ref. 7 App. A): |F| below means |D F|, and Newton converges if |D F| < Newton_tol_scaled*|D F_initial|.
+                             // 0: unscaled system, |F| absolute against Newton_tol. Newton_stag and Newton_floor are relative in both cases.
+#define Newton_tol_scaled 1.e-14
 
 #define bicgstab_itmax 200
 #define bicgstab_decr 1.e-3
@@ -32,6 +39,8 @@
 #elif FD_ORDER == 6
  #define STENCILSIZE 49
 #endif
+
+#define JFD_REBUILD 0 // 0: FD preconditioner built once per solve (linear problems); 1: rebuilt at every Newton step (non-linear problems)
 
 typedef struct PARAMETERS{ 
 	int N1[nDom], N2[nDom], n1[nDom], n2[nDom], n1n2[nDom+1], n_2D, ntotal, Ntotal, SOLVER_METHOD;//, N1_max[nDom], N2_max[nDom];
@@ -107,6 +116,9 @@ typedef struct JFD_COMPONENTS{
 	double	**J_UL, **K_UL, **Kl_UL;
 	int	*ncols_J_UL, **cols_J_UL, *iK_UL,
 		m1, m2;
+
+	// Row equilibration: row j of K_UL is row j of J_UL times row_scale[j] = 1/max_k |J_UL[j][k]|.
+	double *row_scale;
 		
 	double	**J_UR, **J_LL, **J_LR, **K_UR, **K_LR;
 	int    *indx_LR;
@@ -190,8 +202,14 @@ void Get_JFD_Matrix(parameters par, double *X, JFD_Components *JFD);
 void Get_JFD_Components(parameters par, double *X, JFD_Components *JFD);
 void PreCond(parameters par, JFD_Components JFD, double *X, double *b, double *Y, double *res);
 void PreCondLU(parameters par, double **J, int *indx, double *X, double *b, double *Y, double *res);
-int bicgstab(parameters par, double *X, double *DX, double *F, double *normres);
+int bicgstab(parameters par, double *X, double *DX, double *F, double *normres, JFD_Components JFD, double *D);
 int newton(parameters par, double *X);
+int Newton_Status(double norm, double norm_prev, double norm_initial);
+void Newton_Report(parameters par, int FLAG);
+void Get_Row_Scale(parameters par, double *X, double *D);
+void Get_Row_Scale_from_JFD(parameters par, JFD_Components JFD, double *D);
+double norm2_scaled(double *F, double *D, int n);
+void Residual_Report(parameters par, double *X, double *D);
 int newton_error(parameters par, double *X);
 
 
