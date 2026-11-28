@@ -214,3 +214,57 @@ void Puncture_Ring_Test(parameters *par){
 	free_dvector(X, 0, (*par).Ntotal);
 	return;
 }
+//-------------------------------------------------------------------------------------------------------
+void Check_Solution_Puncture(parameters *par, double *X){
+	// After the solve (TEST_Func_FLAG = 0):
+	//  1. continuity of the retarded field across the D1-D2 interface between the collocation points:
+	//     max over 101 chi_1 points of |phi_D1(chi_1, -1) - phi_D2(chi_1, +1) - phi_P(chi_1)| (2D Chebyshev interpolants);
+	//  2. the field at future null infinity (D0, chi_1 = -1, sigma = 0) on 41 points in chi_2, written to
+	//     data/<SimName>/Scri_Field.dat (columns: chi_2, y, Re/Im psi_E, Re/Im psi_O).
+	int D1 = (*par).Dom_bulk, D2 = (*par).Dom_ptcl, D0 = (*par).Dom_scri, doms[3] = {D0, D1, D2};
+	double **c[nDom][nFields];
+	for(int k=0; k<3; k++){
+		int iDom = doms[k], N1 = (*par).N1[iDom], N2 = (*par).N2[iDom];
+		double **v = dmatrix(0, N1, 0, N2);
+		for(int iF=0; iF<nFields; iF++){
+			for(int j1=0; j1<=N1; j1++) for(int j2=0; j2<=N2; j2++) v[j1][j2] = X[Index(par, iDom, iF, j1, j2)];
+			c[iDom][iF] = dmatrix(0, N1, 0, N2);
+			Chebyshev_Coefficients_2D(v, c[iDom][iF], N1, (*par).grid_1[iDom], N2, (*par).grid_2[iDom]);
+		}
+		free_dmatrix(v, 0, N1, 0, N2);
+	}
+	double *cP[nFields] = {(*par).Re_E_cheb_phi_Punc, (*par).Im_E_cheb_phi_Punc, (*par).Re_O_cheb_phi_Punc, (*par).Im_O_cheb_phi_Punc};
+	double jump = 0., scale = 0., dcoord = 0.;
+	int nk = 101;
+	for(int k=0; k<nk; k++){
+		double chi_1 = cos(M_PI*(k + 0.5)/nk);
+		func_derivs_2D s1, y1, s2, y2;
+		get_sigma(par, D1, chi_1, -1., &s1); get_y(par, D1, chi_1, -1., &y1);
+		get_sigma(par, D2, chi_1,  1., &s2); get_y(par, D2, chi_1,  1., &y2);
+		dcoord = fmax(dcoord, fabs(s1.d0 - s2.d0) + fabs(y1.d0 - y2.d0));
+		for(int iF=0; iF<nFields; iF++){
+			double f1 = Clenshaw_Chebyshev_2D(c[D1][iF], (*par).N1[D1], (*par).N2[D1], chi_1, -1.),
+				   f2 = Clenshaw_Chebyshev_2D(c[D2][iF], (*par).N1[D2], (*par).N2[D2], chi_1,  1.),
+				   fP = Clenshaw_Chebyshev(cP[iF], (*par).N1_PuncSeff, chi_1);
+			jump = fmax(jump, fabs(f1 - f2 - fP));
+			scale = fmax(scale, fabs(f1));
+		}
+	}
+	fprintf((*par).fout, "Interface D1-D2 (101 points between the nodes): max|phi_D1 - phi_D2 - phi_P| = %3.3e (max|phi_D1| = %3.3e; coordinate mismatch %3.1e)\n", jump, scale, dcoord);
+
+	char fn[1000];
+	sprintf(fn, "data/%s/Scri_Field.dat", (*par).SimName);
+	FILE *fp = fopen(fn, "w");
+	fprintf(fp, "#1: chi_2\t2: y\t3: Re psi_E\t4: Im psi_E\t5: Re psi_O\t6: Im psi_O   (D0 at chi_1 = -1, sigma = 0)\n");
+	for(int k=0; k<=40; k++){
+		double chi_2 = cos(M_PI*(k + 0.5)/41.);
+		func_derivs_2D y;
+		get_y(par, D0, -1., chi_2, &y);
+		fprintf(fp, "%3.15e\t%3.15e", chi_2, y.d0);
+		for(int iF=0; iF<nFields; iF++) fprintf(fp, "\t%3.15e", Clenshaw_Chebyshev_2D(c[D0][iF], (*par).N1[D0], (*par).N2[D0], -1., chi_2));
+		fprintf(fp, "\n");
+	}
+	fclose(fp);
+	for(int k=0; k<3; k++) for(int iF=0; iF<nFields; iF++) free_dmatrix(c[doms[k]][iF], 0, (*par).N1[doms[k]], 0, (*par).N2[doms[k]]);
+	return;
+}

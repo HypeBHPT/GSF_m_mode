@@ -85,6 +85,7 @@ int main()
 						//OUTPUT SOLUTION-------------------------------------------------------------------------------	
 						output_Solution(&par, X);
 						output_SpecCoef(&par, X);	
+						if(par.TEST_Func_FLAG==0) Check_Solution_Puncture(&par, X); // interface continuity, field at scri
 						if(par.TEST_Func_FLAG==1){
 							output_test_function(&par);
 							output_test_function_error(&par, X);

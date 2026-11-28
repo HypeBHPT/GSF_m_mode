@@ -186,6 +186,7 @@ void free_puncture_domain(parameters *par);
 // Puncture_EffectiveSource.c
 void get_Puncture_EffectiveSource(parameters *par);
 void Puncture_Ring_Test(parameters *par);
+void Check_Solution_Puncture(parameters *par, double *X);
 
 
 
