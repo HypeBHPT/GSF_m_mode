@@ -96,7 +96,7 @@ void set_parameters(parameters *par, int N, int nbar, int m, double r0){
 	(*par).AnMR_kappa_2[iDom] = 0.; //AnMR Parameter
 	//------------------------------------------------------
 
-	sprintf((*par).SimName, "Coord%d/r0_over_M_%3.5f/eta_%2.2f/N_input_%d/Prec_%lf/nbarMax_%d/m_%d/N1_%d_N2_%d/", (*par).CoordMap_FLAG,(*par).r0_over_M, (*par).eta,(*par).N2_PuncSeff, (*par).prec, (*par).nbar, (int)(*par).m, N1, N2 );// Simulation Name
+	sprintf((*par).SimName, "Coord%d/Solver_%d/r0_over_M_%3.5f/eta_%2.2f/N_input_%d/Prec_%lf/nbarMax_%d/m_%d/N1_%d_N2_%d/", (*par).CoordMap_FLAG,(*par).SOLVER_METHOD, (*par).r0_over_M, (*par).eta,(*par).N2_PuncSeff, (*par).prec, (*par).nbar, (int)(*par).m, N1, N2 );// Simulation Name
 	// sprintf((*par).SimName, "TestField_Reg/nbar_%d", nbar );// Simulation Name
 	
 
