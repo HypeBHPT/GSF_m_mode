@@ -48,6 +48,114 @@ void LinearFieldEquations(parameters *par, derivs_2D W, derivs_2D DW, double *Xp
 
  return;
 }
+// -------------------------------------------------------------------------------
+void PoleConditions(parameters *par, derivs_2D W, double *Xpar, int iDom, int j1, int j2, double *F){
+	// Axis points y = 1 (x2 = +1, j2 = 0) of D0, D1, D3. Near y = 1 the field equation admits
+	// phi ~ (1-y)^k with k = 0 or k = |m| (Gamma2, Gamma1 as in Schwarzschild with |m|; the y-dependent part of
+	// alpha0 does not enter the indicial equation). For a = 0 both branches are polynomials, for a != 0 the k = 0 branch
+	// may carry a log term at order |m|; either way the degenerate field equation at y = 1 does not select k = |m|
+	// (Ref. 6, Sec. II C 3, App. F; Schwarzschild QuadDomain).
+	// For m != 0 the field equation is replaced by phi = 0. For m = 0 the second branch is
+	// logarithmic and the field equation is kept. With the test function the right-hand side is
+	// the value of the manufactured solution, so that it remains an exact solution of the discrete problem.
+	complex_derivs_2D phi;
+	double complex rhs = 0.;
+
+	if((*par).m == 0){
+		FieldEquations(par, W, Xpar, iDom, j1, j2, F);
+		return;
+	}
+
+	get_ComplexField(par, Index(par, iDom, 0, j1, j2), Index(par, iDom, 1, j1, j2), W, &phi);
+
+	if((*par).TEST_Func_FLAG==1){
+		func_derivs_2D sigma, y;
+		get_sigma(par, iDom, (*par).grid_chi_1[iDom][j1], (*par).grid_chi_2[iDom][j2], &sigma);
+		get_y(par, iDom, (*par).grid_chi_1[iDom][j1], (*par).grid_chi_2[iDom][j2], &y);
+		rhs = Test_Func(par, sigma.d0, y.d0).d0;
+	}
+
+	F[0] = creal(phi.d0 - rhs);
+	F[1] = cimag(phi.d0 - rhs);
+	return;
+}
+// -------------------------------------------------------------------------------
+void LinearPoleConditions(parameters *par, derivs_2D W, derivs_2D DW, double *Xpar, double *DXpar, int iDom, int j1, int j2, double *J){
+	// Linearisation of PoleConditions
+	complex_derivs_2D Dphi;
+
+	if((*par).m == 0){
+		LinearFieldEquations(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);
+		return;
+	}
+
+	get_ComplexField(par, Index(par, iDom, 0, j1, j2), Index(par, iDom, 1, j1, j2), DW, &Dphi);
+
+	J[0] = creal(Dphi.d0);
+	J[1] = cimag(Dphi.d0);
+	return;
+}
+// -------------------------------------------------------------------------------
+double complex FieldEquation_Source(parameters *par, int iDom, int j1, int j2){
+	// Source of the field equation at a grid point (as in FieldEquations)
+	if((*par).TEST_Func_FLAG==0)
+		return HyperboloidalEffectiveSource(par, iDom, j1, j2);
+	else
+		return Test_Effective_Source(par, iDom, j1, j2);
+}
+// -------------------------------------------------------------------------------
+double complex FieldEquation_Source_dsigma(parameters *par, int iDom, int j1, int j2){
+	// d/dsigma of the source at grid point (j1, j2), from the spectral differentiation matrices
+	// along the grid lines through the point and the chain rule of get_PhysDerv_from_SpecDerv_complex
+	int k, N1 = (*par).N1[iDom], N2 = (*par).N2[iDom];
+	complex_derivs_2D S;
+	complex_sigma_derivs dS;
+
+	S.d0 = FieldEquation_Source(par, iDom, j1, j2);
+	S.d1 = 0.; S.d2 = 0.; S.d11 = 0.; S.d22 = 0.; S.d12 = 0.;
+	for(k=0; k<=N1; k++) S.d1 += (*par).D1_chi_1[iDom][j1][k] * FieldEquation_Source(par, iDom, k, j2);
+	for(k=0; k<=N2; k++) S.d2 += (*par).D1_chi_2[iDom][j2][k] * FieldEquation_Source(par, iDom, j1, k);
+
+	get_PhysDerv_from_SpecDerv_complex(par, iDom, j1, j2, S, &dS);
+	return dS.dsigma;
+}
+// -------------------------------------------------------------------------------
+void ScriConditions_m0(parameters *par, derivs_2D W, double *Xpar, int iDom, int j1, int j2, double *F){
+	// m = 0, point sigma = 0, y = 0 of D0 (j1 = N1, j2 = N2).
+	// For m = 0 (s = 0) alpha2 = alpha1 = alpha0 = 0 at sigma = 0, so the field equation on the scri line is purely
+	// angular, Gamma2 phi_yy + Gamma1 phi_y = S, and its N2+1 rows have rank N2 (constants in the kernel): the l = 0
+	// amplitude at scri is not fixed and the static homogeneous solution phi_phys = const (hyperboloidal field ~ 1/sigma)
+	// enters the solution. One of these rows is replaced by the sigma-derivative of the field equation at sigma = 0:
+	//   alpha1'(0) phi_sigma + alpha0'(0) phi + Gamma2 phi_sigma_y_y + Gamma1 phi_sigma_y = dS/dsigma,
+	// with alpha1'(0) = 2, alpha0'(0) = -(1 + kappa^2), kappa = a/rh (s = 0, m = 0; alpha2 ~ sigma^2 does not contribute).
+	// At y = 0, Gamma2 = 0 and Gamma1 = 2:   2 phi_sigma - (1 + kappa^2) phi + 2 phi_sigma_y = dS/dsigma.
+	// y = 0 is the row with the largest weight in the left null vector of the angular rows (weight y^(-1/2) dy),
+	// so the remaining rows stay well conditioned.
+	// NOTE: analytical coefficients of the operator (hyperboloidal_functions.c); adapt if the operator changes.
+	complex_derivs_2D w;
+	complex_sigma_derivs phi;
+	double complex dS_dsigma = FieldEquation_Source_dsigma(par, iDom, j1, j2);
+
+	get_ComplexField(par, Index(par, iDom, 0, j1, j2), Index(par, iDom, 1, j1, j2), W, &w);
+	get_PhysDerv_from_SpecDerv_complex(par, iDom, j1, j2, w, &phi);
+
+	F[0] = creal(2.*phi.dsigma - (1. + sqr((*par).kappa))*phi.d0 + 2.*phi.d2sigmay - dS_dsigma);
+	F[1] = cimag(2.*phi.dsigma - (1. + sqr((*par).kappa))*phi.d0 + 2.*phi.d2sigmay - dS_dsigma);
+	return;
+}
+// -------------------------------------------------------------------------------
+void LinearScriConditions_m0(parameters *par, derivs_2D W, derivs_2D DW, double *Xpar, double *DXpar, int iDom, int j1, int j2, double *J){
+	// Linearisation of ScriConditions_m0
+	complex_derivs_2D Dw;
+	complex_sigma_derivs Dphi;
+
+	get_ComplexField(par, Index(par, iDom, 0, j1, j2), Index(par, iDom, 1, j1, j2), DW, &Dw);
+	get_PhysDerv_from_SpecDerv_complex(par, iDom, j1, j2, Dw, &Dphi);
+
+	J[0] = creal(2.*Dphi.dsigma - (1. + sqr((*par).kappa))*Dphi.d0 + 2.*Dphi.d2sigmay);
+	J[1] = cimag(2.*Dphi.dsigma - (1. + sqr((*par).kappa))*Dphi.d0 + 2.*Dphi.d2sigmay);
+	return;
+}
 // -------------------------------------------------------------------------------	
 // -------------------------------------------------------------------------------	
 void BoundaryCondition(parameters *par, derivs_2D W, double *Xpar, int iDom, int j1, int j2, double *F){
@@ -78,6 +186,10 @@ void BoundaryCondition(parameters *par, derivs_2D W, double *Xpar, int iDom, int
 
 			if(j1 == 0)
 				FieldDerivativeJumpEquations_Boundary_chi1(par, W, Xpar, (*par).Dom_scri, (*par).Dom_bulk, 0, (*par).N1[(*par).Dom_bulk], j2, F);
+			else if(j2 == 0) //axis y = 1
+				PoleConditions(par, W, Xpar, iDom, j1, j2, F);
+			else if(j1 == (*par).N1[iDom] && j2 == (*par).N2[iDom] && (*par).m == 0) //scri sigma = 0, y = 0, m = 0
+				ScriConditions_m0(par, W, Xpar, iDom, j1, j2, F);
 			else 
 				FieldEquations(par, W, Xpar, iDom, j1, j2, F);
 
@@ -95,7 +207,8 @@ void BoundaryCondition(parameters *par, derivs_2D W, double *Xpar, int iDom, int
 				FieldDerivativeJumpEquations_Boundary_chi1(par, W, Xpar, (*par).Dom_bulk, (*par).Dom_hrzn, 0, (*par).N1[(*par).Dom_hrzn],j2, F);
 			else if(j1 == (*par).N1[iDom])
 		 		FieldJumpEquations_Boundary_chi1(par, W, Xpar, (*par).Dom_bulk, (*par).Dom_scri, (*par).N1[iDom], 0, j2, F);
-		 	
+		 	else if(j2 == 0) //axis y = 1
+				PoleConditions(par, W, Xpar, iDom, j1, j2, F);
 		 	else 
 				FieldEquations(par, W, Xpar, iDom, j1, j2, F);
 				
@@ -121,6 +234,8 @@ void BoundaryCondition(parameters *par, derivs_2D W, double *Xpar, int iDom, int
 			
 			if(j1 == (*par).N1[iDom])
 				FieldJumpEquations_Boundary_chi1(par, W, Xpar, (*par).Dom_hrzn, (*par).Dom_bulk, (*par).N1[iDom], 0, j2, F);
+			else if(j2 == 0) //axis y = 1
+				PoleConditions(par, W, Xpar, iDom, j1, j2, F);
 			else 
 				FieldEquations(par, W, Xpar, iDom, j1, j2, F);
 		break;
@@ -158,6 +273,10 @@ void LinearBoundaryCondition(parameters *par, derivs_2D W, derivs_2D DW, double 
 
 			if(j1 == 0)
 				LinearFieldDerivativeJumpEquations_Boundary_chi1(par, W, DW, Xpar, DXpar, (*par).Dom_scri, (*par).Dom_bulk, 0, (*par).N1[(*par).Dom_bulk], j2, J);
+			else if(j2 == 0) //axis y = 1
+				LinearPoleConditions(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);
+			else if(j1 == (*par).N1[iDom] && j2 == (*par).N2[iDom] && (*par).m == 0) //scri sigma = 0, y = 0, m = 0
+				LinearScriConditions_m0(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);
 			else 
 				LinearFieldEquations(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);
 		break;
@@ -173,7 +292,8 @@ void LinearBoundaryCondition(parameters *par, derivs_2D W, derivs_2D DW, double 
 				LinearFieldDerivativeJumpEquations_Boundary_chi1(par, W, DW, Xpar, DXpar, (*par).Dom_bulk, (*par).Dom_hrzn, 0, (*par).N1[(*par).Dom_hrzn], j2, J);
 		 	else if(j1 == (*par).N1[iDom])
 				LinearFieldJumpEquations_Boundary_chi1(par, W, DW, Xpar, DXpar, (*par).Dom_bulk, (*par).Dom_scri, (*par).N1[iDom], 0, j2, J);		
-		  		
+		  else if(j2 == 0) //axis y = 1
+				LinearPoleConditions(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);
 		  else 
 				LinearFieldEquations(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);					
 		break;
@@ -197,6 +317,8 @@ void LinearBoundaryCondition(parameters *par, derivs_2D W, derivs_2D DW, double 
 			}
 			if(j1 == (*par).N1[iDom])
 				LinearFieldJumpEquations_Boundary_chi1(par, W, DW, Xpar, DXpar, (*par).Dom_hrzn, (*par).Dom_bulk, (*par).N1[iDom], 0, j2, J);
+			else if(j2 == 0) //axis y = 1
+				LinearPoleConditions(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);
 			else 
 				LinearFieldEquations(par, W, DW, Xpar, DXpar, iDom, j1, j2, J);
 		break;
