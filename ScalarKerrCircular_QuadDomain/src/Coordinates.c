@@ -67,6 +67,15 @@ void Get_DifferentiationMatrices(char *grid, int N, double **D1, double **D2){
 		}
 		free_dvector(e, 0, N); free_dvector(d1, 0, N); free_dvector(d2, 0, N);
 	}
+	// Negative-sum trick (Baltensperger & Trummer 2003): each row annihilates constants exactly, D[m][m] = -sum_{j != m} D[m][j].
+	// Then D f = sum_j D[m][j] (f_j - f_m), and the round-off scales with the variation of f instead of |f|
+	// (D2 error 30-800x smaller for Lobatto and Radau at N = 32-64; essential for small domains, where f is nearly linear in chi).
+	for(m=0; m<=N; m++){
+		double sum1 = 0., sum2 = 0.;
+		for(j=0; j<=N; j++) if(j != m){ sum1 += D1[m][j]; sum2 += D2[m][j]; }
+		D1[m][m] = -sum1;
+		D2[m][m] = -sum2;
+	}
 }
 //----------------------------------------------------------------
 void free_grid(parameters *par){
