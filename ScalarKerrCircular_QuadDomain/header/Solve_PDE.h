@@ -190,6 +190,7 @@ double get_clm(int l, int m);
 complex_derivs_2D get_complex_dervs_conjugate(complex_derivs_2D z);
 double complex Get_phi_From_hyp_phi(parameters *par, double sigma, double y, int FLAG_NS, double complex V);
 void Get_SelfForce_Ft_m(parameters *par, double *X, double complex *Ft_m_bulk, double complex *Ft_m_equator);
+void Get_EnergyFlux(parameters *par, double *X);
 void Get_SelfForce_Fr_m(parameters *par, double *X, double complex *Fr_m_bulk, double complex *Fr_m_equator);
 void get_Puncture_EffectiveSource(parameters *par);
 double complex Get_HypFunc_From_BLFunc(parameters *par, double sigma, double y, int FLAG_NS, double complex BL_Func);

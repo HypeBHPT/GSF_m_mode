@@ -407,3 +407,73 @@ void Check_Seff_from_Punc(parameters *par){
   free_dvector(X_Punc, 0, Ntotal);
   return;
 }
+//----------------------------------------------------------------------------------------
+static double Flux_Integral(parameters *par, double *X, int iDom, double chi_1, int Nq, int nmax, int FLAG_PROJ, int *n_used){
+  // Int_{-1}^{1} |phi_phys / L|^2 dx at the edge chi_1 of iDom (sigma = 0 or 1), with phi_phys = L K(x) phi, K = ((1+x)/2)^(-|m|/2) ((1-x)/2)^(-|m|/2)
+  // (axis factor of func_Z; the remaining factors of |Z| are absorbed in L by the caller). y = x^2, chi_2 = 2y - 1 (D0, D3).
+  // FLAG_PROJ = 1: Parseval in the orthonormal basis (1-x^2)^(|m|/2) P_n^(|m|,|m|)(x)/sqrt(h_n) (associated Legendre functions);
+  // the pole factors cancel, c_n = 2^|m|/sqrt(h_n) Int phi P_n dx (regular integrand). FLAG_PROJ = 0: direct integral of K^2 |phi|^2.
+  int N1 = (*par).N1[iDom], N2 = (*par).N2[iDom], j1, j2, m = abs((*par).m);
+  double al = m, **Re = dmatrix(0, N1, 0, N2), **Im = dmatrix(0, N1, 0, N2), **cRe = dmatrix(0, N1, 0, N2), **cIm = dmatrix(0, N1, 0, N2),
+         *Int = dvector(0, Nq), sum = 0.;
+  double complex *cn = (double complex *) calloc((size_t)(nmax+1), sizeof(double complex));
+  for(j1=0; j1<=N1; j1++) for(j2=0; j2<=N2; j2++){ Re[j1][j2] = X[Index(par, iDom, 0, j1, j2)]; Im[j1][j2] = X[Index(par, iDom, 1, j1, j2)]; }
+  Chebyshev_Coefficients_2D(Re, cRe, N1, (*par).grid_1[iDom], N2, (*par).grid_2[iDom]);
+  Chebyshev_Coefficients_2D(Im, cIm, N1, (*par).grid_1[iDom], N2, (*par).grid_2[iDom]);
+  Chebyshev_Integration_Vector_Gauss(Nq, Int);
+  for(int j=0; j<=Nq; j++){
+    double x = cos(Pi*(j + 0.5)/(Nq + 1)), chi_2 = 2.*x*x - 1., Pm2 = 0., Pm1 = 1., P;
+    double complex phi = Clenshaw_Chebyshev_2D(cRe, N1, N2, chi_1, chi_2) + I*Clenshaw_Chebyshev_2D(cIm, N1, N2, chi_1, chi_2);
+    if(FLAG_PROJ == 0){ double K = pow(0.25*(1. - x*x), -0.5*al); sum += Int[j]*sqr(K*cabs(phi)); continue; }
+    for(int n=0; n<=nmax; n++){  // Jacobi P_n^(al,al)(x): (n+1)(n+2al+1) P_{n+1} = (2n+2al+1)(n+al+1) x P_n - (n+al)(n+al+1) P_{n-1}
+      if(n == 0) P = 1.;
+      else if(n == 1) P = (al + 1.)*x;
+      else P = ((2.*n + 2.*al - 1.)*(n + al)*x*Pm1 - (n + al - 1.)*(n + al)*Pm2)/(n*(n + 2.*al));
+      cn[n] += Int[j]*phi*P;
+      Pm2 = Pm1; Pm1 = P;
+    }
+  }
+  if(FLAG_PROJ == 1){
+    *n_used = nmax;
+    for(int n=0; n<=nmax; n++){
+      double lh = (2.*al + 1.)*log(2.) - log(2.*n + 2.*al + 1.) + 2.*lgamma(n + al + 1.) - lgamma(n + 2.*al + 1.) - lgamma(n + 1.);
+      double t = sqr(pow(2., al)*cabs(cn[n]))/exp(lh);
+      sum += t;
+      if(n > 4 && n % 2 == 1 && t < 1e-18*sum && sqr(pow(2., al)*cabs(cn[n-1]))/exp(lh) < 1e-18*sum){ *n_used = n; break; }
+    }
+  }
+  free(cn); free_dvector(Int, 0, Nq);
+  free_dmatrix(Re, 0, N1, 0, N2); free_dmatrix(Im, 0, N1, 0, N2); free_dmatrix(cRe, 0, N1, 0, N2); free_dmatrix(cIm, 0, N1, 0, N2);
+  return sum;
+}
+//----------------------------------------------------------------------------------------
+void Get_EnergyFlux(parameters *par, double *X){
+  // Energy fluxes of the m-mode (m and -m together), units q^2/M^2, for the field Phi = sum_m Phi_m e^{i m phi - i w t}, w = m Omega_phi,
+  // T_ab = (1/4 pi)(d_a Phi d_b Phi - g_ab (d Phi)^2/2):
+  //   Edot_inf = w^2 Int_{-1}^{1} |lim r Phi_m|^2 dx,     Edot_H = (r_+^2 + a^2) w (w - m Omega_H) Int_{-1}^{1} |Phi_m(r_+)|^2 dx,  Omega_H = a/(r_+^2 + a^2).
+  // |Phi_m| = |Z| |phi|, |Z| = (sigma/lambda) K(x) (s and the phase of Z are imaginary): lim r|Z| = rho_0 K at sigma = 0, |Z| = K/lambda at sigma = 1.
+  // Balance check: Edot_inf + Edot_H = F_t/u^t with F_t = 2 Re(Ft_m) (circular orbit, no mass change).
+  if((*par).m == 0) return;
+  int n1, n2, n3, n4; // number of basis functions used (not printed)
+  double w = (*par).m*(*par).M_Omega0, a = (*par).a_over_M, rp = (*par).rh_over_M, OmH = a/(sqr(rp) + sqr(a)), lam = (*par).lambda_over_M,
+         r0 = (*par).r0_over_M, ut = (pow(r0, 1.5) + a)/(r0*sqrt(r0 - 3. + 2.*a/sqrt(r0)));
+  int D0 = (*par).Dom_scri, D3 = (*par).Dom_hrzn, N2 = (*par).N2[D0];
+  double I0a = Flux_Integral(par, X, D0, -1., 4*N2+63, 2*N2+60, 1, &n1), I0b = Flux_Integral(par, X, D0, -1., 8*N2+127, 2*N2+60, 1, &n2),
+         I3a = Flux_Integral(par, X, D3,  1., 4*N2+63, 2*N2+60, 1, &n3), I3b = Flux_Integral(par, X, D3,  1., 8*N2+127, 2*N2+60, 1, &n4),
+         I0d = Flux_Integral(par, X, D0, -1., 8*N2+127, 0, 0, &n1), I3d = Flux_Integral(par, X, D3, 1., 8*N2+127, 0, 0, &n3);
+  double Einf = sqr(w*(*par).rho_0)*I0b, EH = (sqr(rp) + sqr(a))*w*(w - (*par).m*OmH)*I3b/sqr(lam),
+         Einf_a = sqr(w*(*par).rho_0)*I0a, EH_a = (sqr(rp) + sqr(a))*w*(w - (*par).m*OmH)*I3a/sqr(lam),
+         Einf_d = sqr(w*(*par).rho_0)*I0d, EH_d = (sqr(rp) + sqr(a))*w*(w - (*par).m*OmH)*I3d/sqr(lam);
+  double complex Ftb, Fte; Get_SelfForce_Ft_m(par, X, &Ftb, &Fte);
+  double Ft = 2.*creal(Ftb);
+  fprintf((*par).fout, "Energy flux (m and -m): Edot_inf = %3.15e, Edot_H = %3.15e, sum = %3.15e; balance F_t/u^t = %3.15e (rel. diff. %3.2e); quadrature check (2x points): %3.1e, %3.1e; direct integral (inaccurate for large |m|): %3.15e, %3.15e\n",
+    Einf, EH, Einf + EH, Ft/ut, fabs(Einf + EH - Ft/ut)/fabs(Ft/ut), fabs(Einf_a/Einf - 1.), fabs(EH_a/EH - 1.), Einf_d, EH_d);
+
+  char fn[900];
+  sprintf(fn, "data/%s/Flux_m.dat", (*par).SimName);
+  FILE *fp = fopen(fn, "w");
+  fprintf(fp, "#1: Edot_inf\t 2: Edot_H\t 3: Edot_inf + Edot_H\t 4: F_t/u^t (balance)   (m and -m together, units q^2/M^2)\n");
+  fprintf(fp, "%3.15e\t %3.15e\t %3.15e\t %3.15e\n", Einf, EH, Einf + EH, Ft/ut);
+  fclose(fp);
+  return;
+}
