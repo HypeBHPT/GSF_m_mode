@@ -1,0 +1,466 @@
+# LU vs BiCGStab benchmark, 2026.11.30: ScalarSchwarzschildCircular_QuadDomain_LAPACK at commit 0b8e7ba (y = 1 and m = 0 scri conditions),
+# ROW_SCALING 1, wall time (omp_get_wtime), N, m, solver from the command line, run under /usr/bin/time -l; M2 Max, 6 runs in parallel,
+# OMP_NUM_THREADS = 2, VECLIB_MAXIMUM_THREADS = 1. Extract with: python3 extract_LU_vs_BiCGStab.py <folder with the per-run logs>
+=== S1_m0_N12.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 1.381468e+01, |D F| = 3.784278e+00 
+ Newton: iter =   1 	 |F| = 2.386887e-10 (3.78e-14), 1 	 |D F| = 1.334537e-14
+ Newton: iter =   2 	 |F| = 1.470025e-11 (3.78e-14), 1 	 |D F| = 2.458793e-15
+Time= 2.147e-01 s (Newton Iteration = 2)
+DIAG N=12 m=0 Ft_m=0.000000000000000e+00 Fr_m=1.693162278475985e-04 psi(scri,y=0)=1.669023752179111e+00 psi(hrzn,y=0)=3.718778286959863e-01 test_err=0.000e+00
+            13205504  maximum resident set size
+=== S1_m0_N16.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 1.752037e+01, |D F| = 4.290940e+00 
+ Newton: iter =   1 	 |F| = 1.894982e-09 (4.29e-14), 1 	 |D F| = 2.018442e-14
+ Newton: iter =   2 	 |F| = 5.351411e-11 (4.29e-14), 1 	 |D F| = 3.920919e-15
+Time= 8.424e-01 s (Newton Iteration = 2)
+DIAG N=16 m=0 Ft_m=0.000000000000000e+00 Fr_m=1.656360280150000e-04 psi(scri,y=0)=1.674017709493478e+00 psi(hrzn,y=0)=3.738486011995127e-01 test_err=0.000e+00
+            22298624  maximum resident set size
+=== S1_m0_N20.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 2.162451e+01, |D F| = 4.743872e+00 
+ Newton: iter =   1 	 |F| = 8.938767e-09 (4.74e-14), 1 	 |D F| = 3.469362e-14
+ Newton: iter =   2 	 |F| = 1.791928e-10 (4.74e-14), 1 	 |D F| = 4.026973e-15
+Time= 2.814e+00 s (Newton Iteration = 2)
+DIAG N=20 m=0 Ft_m=0.000000000000000e+00 Fr_m=1.610309336102606e-04 psi(scri,y=0)=1.673646542452867e+00 psi(hrzn,y=0)=3.743063686347717e-01 test_err=0.000e+00
+            39485440  maximum resident set size
+=== S1_m0_N24.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 2.462981e+01, |D F| = 5.157200e+00 
+ Newton: iter =   1 	 |F| = 4.018339e-08 (5.16e-14), 1 	 |D F| = 4.498200e-14
+ Newton: iter =   2 	 |F| = 4.593233e-10 (5.16e-14), 1 	 |D F| = 5.532400e-15
+Time= 7.817e+00 s (Newton Iteration = 2)
+DIAG N=24 m=0 Ft_m=0.000000000000000e+00 Fr_m=1.616465836115147e-04 psi(scri,y=0)=1.673236776003393e+00 psi(hrzn,y=0)=3.741577845845005e-01 test_err=0.000e+00
+            68485120  maximum resident set size
+=== S1_m0_N28.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 2.710810e+01, |D F| = 5.539785e+00 
+ Newton: iter =   1 	 |F| = 1.302478e-07 (5.54e-14), 0 	 |D F| = 6.050162e-14
+ Newton: iter =   2 	 |F| = 8.876246e-10 (5.54e-14), 1 	 |D F| = 5.455285e-15
+Time= 1.886e+01 s (Newton Iteration = 2)
+DIAG N=28 m=0 Ft_m=0.000000000000000e+00 Fr_m=1.617479070048719e-04 psi(scri,y=0)=1.673314567482926e+00 psi(hrzn,y=0)=3.741593048132887e-01 test_err=0.000e+00
+           113475584  maximum resident set size
+=== S1_m0_N32.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 3.007831e+01, |D F| = 5.897608e+00 
+ Newton: iter =   1 	 |F| = 8.509578e-08 (5.90e-14), 0 	 |D F| = 7.266339e-14
+ Newton: iter =   2 	 |F| = 2.030517e-09 (5.90e-14), 1 	 |D F| = 7.165222e-15
+Time= 4.807e+01 s (Newton Iteration = 2)
+DIAG N=32 m=0 Ft_m=0.000000000000000e+00 Fr_m=1.616987062741136e-04 psi(scri,y=0)=1.673325563087759e+00 psi(hrzn,y=0)=3.741671732202080e-01 test_err=0.000e+00
+           182501376  maximum resident set size
+=== S1_m0_N36.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 3.331125e+01, |D F| = 6.234932e+00 
+ Newton: iter =   1 	 |F| = 2.883364e-07 (6.23e-14), 0 	 |D F| = 9.795560e-14
+ Newton: iter =   2 	 |F| = 4.923093e-09 (6.23e-14), 1 	 |D F| = 7.208155e-15
+Time= 1.013e+02 s (Newton Iteration = 2)
+DIAG N=36 m=0 Ft_m=0.000000000000000e+00 Fr_m=1.617001249047590e-04 psi(scri,y=0)=1.673319498342509e+00 psi(hrzn,y=0)=3.741658805717996e-01 test_err=0.000e+00
+           277200896  maximum resident set size
+=== S1_m2_N12.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 8.850983e+00, |D F| = 8.404407e-01 
+ Newton: iter =   1 	 |F| = 4.107714e-12 (8.40e-15), 1 	 |D F| = 1.723527e-15
+ Newton: iter =   2 	 |F| = 5.450131e-13 (8.40e-15), 1 	 |D F| = 1.167497e-16
+Time= 2.119e-01 s (Newton Iteration = 2)
+DIAG N=12 m=2 Ft_m=6.754534612097181e-06 Fr_m=3.359134219563933e-07 psi(scri,y=0)=-7.444510955814260e-02 psi(hrzn,y=0)=1.231531720541540e-03 test_err=0.000e+00
+            13205504  maximum resident set size
+=== S1_m2_N16.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 1.143677e+01, |D F| = 9.512035e-01 
+ Newton: iter =   1 	 |F| = 5.180963e-11 (9.51e-15), 1 	 |D F| = 2.529425e-15
+ Newton: iter =   2 	 |F| = 3.672816e-12 (9.51e-15), 1 	 |D F| = 2.283299e-16
+Time= 8.390e-01 s (Newton Iteration = 2)
+DIAG N=16 m=2 Ft_m=7.943922872476676e-06 Fr_m=-7.144514074554497e-07 psi(scri,y=0)=-7.456007969015918e-02 psi(hrzn,y=0)=1.179669066316948e-03 test_err=0.000e+00
+            22347776  maximum resident set size
+=== S1_m2_N20.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 1.464130e+01, |D F| = 1.050506e+00 
+ Newton: iter =   1 	 |F| = 2.773122e-10 (1.05e-14), 1 	 |D F| = 4.445812e-15
+ Newton: iter =   2 	 |F| = 1.698689e-11 (1.05e-14), 1 	 |D F| = 2.901360e-16
+Time= 2.805e+00 s (Newton Iteration = 2)
+DIAG N=20 m=2 Ft_m=8.142994740971171e-06 Fr_m=-1.284185092198820e-06 psi(scri,y=0)=-7.456804019829423e-02 psi(hrzn,y=0)=1.195361578265858e-03 test_err=0.000e+00
+            39485440  maximum resident set size
+=== S1_m2_N24.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 1.633239e+01, |D F| = 1.141236e+00 
+ Newton: iter =   1 	 |F| = 7.702214e-10 (1.14e-14), 1 	 |D F| = 5.320366e-15
+ Newton: iter =   2 	 |F| = 6.512588e-11 (1.14e-14), 1 	 |D F| = 3.141250e-16
+Time= 7.810e+00 s (Newton Iteration = 2)
+DIAG N=24 m=2 Ft_m=8.053460837528832e-06 Fr_m=-1.323923647168947e-06 psi(scri,y=0)=-7.455162562387871e-02 psi(hrzn,y=0)=1.195635726437705e-03 test_err=0.000e+00
+            68485120  maximum resident set size
+=== S1_m2_N28.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 1.723570e+01, |D F| = 1.225282e+00 
+ Newton: iter =   1 	 |F| = 1.573432e-09 (1.23e-14), 1 	 |D F| = 8.078595e-15
+ Newton: iter =   2 	 |F| = 1.496587e-10 (1.23e-14), 1 	 |D F| = 2.648682e-16
+Time= 1.886e+01 s (Newton Iteration = 2)
+DIAG N=28 m=2 Ft_m=8.053479016024946e-06 Fr_m=-1.294018452014964e-06 psi(scri,y=0)=-7.455413643066876e-02 psi(hrzn,y=0)=1.194845509817759e-03 test_err=0.000e+00
+           113459200  maximum resident set size
+=== S1_m2_N32.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 1.891119e+01, |D F| = 1.303929e+00 
+ Newton: iter =   1 	 |F| = 6.089346e-09 (1.30e-14), 1 	 |D F| = 9.254369e-15
+ Newton: iter =   2 	 |F| = 3.414198e-10 (1.30e-14), 1 	 |D F| = 3.553022e-16
+Time= 4.830e+01 s (Newton Iteration = 2)
+DIAG N=32 m=2 Ft_m=8.059431320900952e-06 Fr_m=-1.290929382495780e-06 psi(scri,y=0)=-7.455510035337232e-02 psi(hrzn,y=0)=1.194946857791845e-03 test_err=0.000e+00
+           180928512  maximum resident set size
+=== S1_m2_N36.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 2.103415e+01, |D F| = 1.378100e+00 
+ Newton: iter =   1 	 |F| = 1.320656e-08 (1.38e-14), 1 	 |D F| = 1.254970e-14
+ Newton: iter =   2 	 |F| = 6.642816e-10 (1.38e-14), 1 	 |D F| = 3.757624e-16
+Time= 1.013e+02 s (Newton Iteration = 2)
+DIAG N=36 m=2 Ft_m=8.058407177186373e-06 Fr_m=-1.293383394519665e-06 psi(scri,y=0)=-7.455478321828866e-02 psi(hrzn,y=0)=1.194975733707872e-03 test_err=0.000e+00
+           277217280  maximum resident set size
+=== S1_m10_N12.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 9.048333e+01, |D F| = 7.705697e-01 
+ Newton: iter =   1 	 |F| = 7.811457e-13 (7.71e-15), 1 	 |D F| = 1.799169e-15
+ Newton: iter =   2 	 |F| = 1.309799e-15 (7.71e-15), 1 	 |D F| = 7.014516e-19
+Time= 2.120e-01 s (Newton Iteration = 2)
+DIAG N=12 m=10 Ft_m=1.250083484472993e-08 Fr_m=1.764268993702790e-08 psi(scri,y=0)=4.102282434215060e-06 psi(hrzn,y=0)=1.404909019403437e-08 test_err=0.000e+00
+            13172736  maximum resident set size
+=== S1_m10_N16.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 1.220448e+02, |D F| = 8.634245e-01 
+ Newton: iter =   1 	 |F| = 1.636677e-12 (8.63e-15), 1 	 |D F| = 3.015119e-15
+ Newton: iter =   2 	 |F| = 2.108802e-14 (8.63e-15), 1 	 |D F| = 9.368585e-19
+Time= 8.340e-01 s (Newton Iteration = 2)
+DIAG N=16 m=10 Ft_m=-5.381621894538585e-09 Fr_m=2.444317764104514e-08 psi(scri,y=0)=1.786891667300206e-06 psi(hrzn,y=0)=5.467364128216682e-10 test_err=0.000e+00
+            22315008  maximum resident set size
+=== S1_m10_N20.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 1.536062e+02, |D F| = 9.484243e-01 
+ Newton: iter =   1 	 |F| = 4.477981e-12 (9.48e-15), 1 	 |D F| = 3.903092e-15
+ Newton: iter =   2 	 |F| = 3.098068e-14 (9.48e-15), 1 	 |D F| = 7.216090e-19
+Time= 2.807e+00 s (Newton Iteration = 2)
+DIAG N=20 m=10 Ft_m=2.401876311176186e-10 Fr_m=2.114136144318044e-08 psi(scri,y=0)=7.849314595397674e-07 psi(hrzn,y=0)=8.721816211727720e-12 test_err=0.000e+00
+            39469056  maximum resident set size
+=== S1_m10_N24.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 1.849854e+02, |D F| = 1.027263e+00 
+ Newton: iter =   1 	 |F| = 1.100883e-11 (1.03e-14), 1 	 |D F| = 6.343465e-15
+ Newton: iter =   2 	 |F| = 1.073331e-13 (1.03e-14), 1 	 |D F| = 1.222090e-18
+Time= 7.796e+00 s (Newton Iteration = 2)
+DIAG N=24 m=10 Ft_m=-2.629400332899261e-10 Fr_m=1.976808996114256e-08 psi(scri,y=0)=7.458805222716740e-07 psi(hrzn,y=0)=1.659681235643555e-13 test_err=0.000e+00
+            68468736  maximum resident set size
+=== S1_m10_N28.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 2.163054e+02, |D F| = 1.101142e+00 
+ Newton: iter =   1 	 |F| = 1.768191e-11 (1.10e-14), 1 	 |D F| = 8.004137e-15
+ Newton: iter =   2 	 |F| = 3.452521e-13 (1.10e-14), 1 	 |D F| = 1.318702e-18
+Time= 1.883e+01 s (Newton Iteration = 2)
+DIAG N=28 m=10 Ft_m=8.984052732879416e-13 Fr_m=1.979029822554099e-08 psi(scri,y=0)=7.332356090983040e-07 psi(hrzn,y=0)=-1.870583772095228e-13 test_err=0.000e+00
+           113475584  maximum resident set size
+=== S1_m10_N32.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 2.476794e+02, |D F| = 1.170781e+00 
+ Newton: iter =   1 	 |F| = 4.177689e-11 (1.17e-14), 1 	 |D F| = 9.759673e-15
+ Newton: iter =   2 	 |F| = 5.951817e-13 (1.17e-14), 1 	 |D F| = 1.442100e-18
+Time= 4.828e+01 s (Newton Iteration = 2)
+DIAG N=32 m=10 Ft_m=1.134215896718215e-11 Fr_m=1.976669977100589e-08 psi(scri,y=0)=7.308392484545911e-07 psi(hrzn,y=0)=-3.126504036064449e-13 test_err=0.000e+00
+           182517760  maximum resident set size
+=== S1_m10_N36.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 2.790832e+02, |D F| = 1.236815e+00 
+ Newton: iter =   1 	 |F| = 8.635112e-11 (1.24e-14), 1 	 |D F| = 1.175075e-14
+ Newton: iter =   2 	 |F| = 1.143845e-12 (1.24e-14), 1 	 |D F| = 1.775873e-18
+Time= 1.011e+02 s (Newton Iteration = 2)
+DIAG N=36 m=10 Ft_m=1.470204986406476e-11 Fr_m=1.976697054011768e-08 psi(scri,y=0)=7.304851434458259e-07 psi(hrzn,y=0)=-3.339548599493044e-13 test_err=0.000e+00
+           277200896  maximum resident set size
+=== S2_m0_N12.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 1.381468e+01, |D F| = 3.784278e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 1.304481e+00 (3.78e-14), 0 	 |D F| = 1.451321e-03
+ Newton: iter =   2 	 Number of bicgstab-steps =   3 	 |F| = 4.105168e-04 (3.78e-14), 0 	 |D F| = 8.176586e-07
+ Newton: iter =   3 	 Number of bicgstab-steps =   3 	 |F| = 6.728180e-07 (3.78e-14), 0 	 |D F| = 5.173149e-10
+ Newton: iter =   4 	 Number of bicgstab-steps =   3 	 |F| = 1.158233e-09 (3.78e-14), 0 	 |D F| = 2.154340e-13
+ Newton: iter =   5 	 Number of bicgstab-steps =   4 	 |F| = 1.093464e-11 (3.78e-14), 1 	 |D F| = 2.451754e-15
+Time= 8.040e-02 s (Newton Iteration = 5)
+DIAG N=12 m=0 Ft_m=0.000000000000000e+00 Fr_m=1.693162278476442e-04 psi(scri,y=0)=1.669023752179132e+00 psi(hrzn,y=0)=3.718778286959769e-01 test_err=0.000e+00
+            10289152  maximum resident set size
+=== S2_m0_N16.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 1.752037e+01, |D F| = 4.290940e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 3.995638e+00 (4.29e-14), 0 	 |D F| = 2.232720e-03
+ Newton: iter =   2 	 Number of bicgstab-steps =   4 	 |F| = 8.145549e-03 (4.29e-14), 0 	 |D F| = 1.725224e-06
+ Newton: iter =   3 	 Number of bicgstab-steps =   5 	 |F| = 1.436219e-06 (4.29e-14), 0 	 |D F| = 4.455692e-10
+ Newton: iter =   4 	 Number of bicgstab-steps =   4 	 |F| = 1.830284e-09 (4.29e-14), 0 	 |D F| = 4.346257e-13
+ Newton: iter =   5 	 Number of bicgstab-steps =   5 	 |F| = 5.547694e-11 (4.29e-14), 1 	 |D F| = 3.851924e-15
+Time= 1.436e-01 s (Newton Iteration = 5)
+DIAG N=16 m=0 Ft_m=0.000000000000000e+00 Fr_m=1.656360280142321e-04 psi(scri,y=0)=1.674017709493274e+00 psi(hrzn,y=0)=3.738486011995040e-01 test_err=0.000e+00
+            13320192  maximum resident set size
+=== S2_m0_N20.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 2.162451e+01, |D F| = 4.743872e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 2.516117e+00 (4.74e-14), 0 	 |D F| = 1.762294e-03
+ Newton: iter =   2 	 Number of bicgstab-steps =   4 	 |F| = 3.607932e-03 (4.74e-14), 0 	 |D F| = 8.032263e-07
+ Newton: iter =   3 	 Number of bicgstab-steps =   4 	 |F| = 3.104977e-06 (4.74e-14), 0 	 |D F| = 3.371543e-10
+ Newton: iter =   4 	 Number of bicgstab-steps =   4 	 |F| = 7.484093e-10 (4.74e-14), 0 	 |D F| = 7.352584e-14
+ Newton: iter =   5 	 Number of bicgstab-steps =   5 	 |F| = 1.429384e-10 (4.74e-14), 1 	 |D F| = 3.906928e-15
+Time= 2.325e-01 s (Newton Iteration = 5)
+DIAG N=20 m=0 Ft_m=0.000000000000000e+00 Fr_m=1.610309336100198e-04 psi(scri,y=0)=1.673646542452963e+00 psi(hrzn,y=0)=3.743063686348074e-01 test_err=0.000e+00
+            17448960  maximum resident set size
+=== S2_m0_N24.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 2.462981e+01, |D F| = 5.157200e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 4.918939e+00 (5.16e-14), 0 	 |D F| = 5.616978e-04
+ Newton: iter =   2 	 Number of bicgstab-steps =   5 	 |F| = 2.657566e-03 (5.16e-14), 0 	 |D F| = 4.021811e-07
+ Newton: iter =   3 	 Number of bicgstab-steps =   4 	 |F| = 3.414769e-06 (5.16e-14), 0 	 |D F| = 3.743204e-10
+ Newton: iter =   4 	 Number of bicgstab-steps =   4 	 |F| = 1.915591e-09 (5.16e-14), 0 	 |D F| = 3.128683e-13
+ Newton: iter =   5 	 Number of bicgstab-steps =   5 	 |F| = 4.485422e-10 (5.16e-14), 1 	 |D F| = 4.955155e-15
+Time= 3.552e-01 s (Newton Iteration = 5)
+DIAG N=24 m=0 Ft_m=0.000000000000000e+00 Fr_m=1.616465836114432e-04 psi(scri,y=0)=1.673236776003203e+00 psi(hrzn,y=0)=3.741577845844047e-01 test_err=0.000e+00
+            23199744  maximum resident set size
+=== S2_m0_N28.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 2.710810e+01, |D F| = 5.539785e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 4.363190e+00 (5.54e-14), 0 	 |D F| = 3.207094e-04
+ Newton: iter =   2 	 Number of bicgstab-steps =   4 	 |F| = 2.849456e-03 (5.54e-14), 0 	 |D F| = 8.524407e-08
+ Newton: iter =   3 	 Number of bicgstab-steps =   6 	 |F| = 1.266793e-06 (5.54e-14), 0 	 |D F| = 7.214846e-11
+ Newton: iter =   4 	 Number of bicgstab-steps =   4 	 |F| = 9.387972e-10 (5.54e-14), 1 	 |D F| = 2.114591e-14
+Time= 4.487e-01 s (Newton Iteration = 4)
+DIAG N=28 m=0 Ft_m=0.000000000000000e+00 Fr_m=1.617479070032159e-04 psi(scri,y=0)=1.673314567481641e+00 psi(hrzn,y=0)=3.741593048132292e-01 test_err=0.000e+00
+            29835264  maximum resident set size
+=== S2_m0_N32.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 3.007831e+01, |D F| = 5.897608e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 2.704629e+00 (5.90e-14), 0 	 |D F| = 1.865885e-04
+ Newton: iter =   2 	 Number of bicgstab-steps =   4 	 |F| = 1.078784e-03 (5.90e-14), 0 	 |D F| = 3.176486e-08
+ Newton: iter =   3 	 Number of bicgstab-steps =   6 	 |F| = 5.947746e-07 (5.90e-14), 0 	 |D F| = 2.475812e-11
+ Newton: iter =   4 	 Number of bicgstab-steps =   6 	 |F| = 3.148749e-09 (5.90e-14), 1 	 |D F| = 1.459866e-14
+Time= 6.130e-01 s (Newton Iteration = 4)
+DIAG N=32 m=0 Ft_m=0.000000000000000e+00 Fr_m=1.616987062755448e-04 psi(scri,y=0)=1.673325563088804e+00 psi(hrzn,y=0)=3.741671732203140e-01 test_err=0.000e+00
+            39993344  maximum resident set size
+=== S2_m0_N36.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 3.331125e+01, |D F| = 6.234932e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 1.728097e+00 (6.23e-14), 0 	 |D F| = 1.238017e-04
+ Newton: iter =   2 	 Number of bicgstab-steps =   4 	 |F| = 2.785102e-03 (6.23e-14), 0 	 |D F| = 1.186117e-07
+ Newton: iter =   3 	 Number of bicgstab-steps =   7 	 |F| = 6.991872e-06 (6.23e-14), 0 	 |D F| = 1.116397e-10
+ Newton: iter =   4 	 Number of bicgstab-steps =   6 	 |F| = 5.487749e-09 (6.23e-14), 0 	 |D F| = 6.525649e-14
+ Newton: iter =   5 	 Number of bicgstab-steps =   6 	 |F| = 5.411567e-09 (6.23e-14), 1 	 |D F| = 7.110795e-15
+Time= 9.007e-01 s (Newton Iteration = 5)
+DIAG N=36 m=0 Ft_m=0.000000000000000e+00 Fr_m=1.617001249033668e-04 psi(scri,y=0)=1.673319498343146e+00 psi(hrzn,y=0)=3.741658805718507e-01 test_err=0.000e+00
+            49692672  maximum resident set size
+=== S2_m0_N40.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 3.636365e+01, |D F| = 6.554922e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 1.562520e+00 (6.55e-14), 0 	 |D F| = 9.873865e-05
+ Newton: iter =   2 	 Number of bicgstab-steps =   6 	 |F| = 5.018736e-03 (6.55e-14), 0 	 |D F| = 9.870509e-08
+ Newton: iter =   3 	 Number of bicgstab-steps =   6 	 |F| = 2.687013e-06 (6.55e-14), 0 	 |D F| = 5.347560e-11
+ Newton: iter =   4 	 Number of bicgstab-steps =   7 	 |F| = 1.004690e-08 (6.55e-14), 1 	 |D F| = 2.415632e-14
+Time= 1.073e+00 s (Newton Iteration = 4)
+DIAG N=40 m=0 Ft_m=0.000000000000000e+00 Fr_m=1.617027752985971e-04 psi(scri,y=0)=1.673319823348362e+00 psi(hrzn,y=0)=3.741656323862564e-01 test_err=0.000e+00
+            62636032  maximum resident set size
+=== S2_m0_N48.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 4.230919e+01, |D F| = 7.152082e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 1.362021e+00 (7.15e-14), 0 	 |D F| = 4.251803e-05
+ Newton: iter =   2 	 Number of bicgstab-steps =   6 	 |F| = 3.260107e-03 (7.15e-14), 0 	 |D F| = 3.183899e-08
+ Newton: iter =   3 	 Number of bicgstab-steps =   6 	 |F| = 4.926308e-06 (7.15e-14), 0 	 |D F| = 1.892625e-11
+ Newton: iter =   4 	 Number of bicgstab-steps =   9 	 |F| = 3.388235e-08 (7.15e-14), 1 	 |D F| = 1.493788e-14
+Time= 1.707e+00 s (Newton Iteration = 4)
+DIAG N=48 m=0 Ft_m=0.000000000000000e+00 Fr_m=1.617021988305516e-04 psi(scri,y=0)=1.673320054721314e+00 psi(hrzn,y=0)=3.741657433969528e-01 test_err=0.000e+00
+            94617600  maximum resident set size
+=== S2_m0_N56.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 4.846397e+01, |D F| = 7.703089e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 1.503734e+00 (7.70e-14), 0 	 |D F| = 1.912437e-05
+ Newton: iter =   2 	 Number of bicgstab-steps =   7 	 |F| = 9.187962e-04 (7.70e-14), 0 	 |D F| = 5.805202e-09
+ Newton: iter =   3 	 Number of bicgstab-steps =  10 	 |F| = 1.589288e-07 (7.70e-14), 0 	 |D F| = 6.061667e-13
+ Newton: iter =   4 	 Number of bicgstab-steps =   9 	 |F| = 1.035330e-07 (7.70e-14), 1 	 |D F| = 1.128745e-14
+Time= 2.610e+00 s (Newton Iteration = 4)
+DIAG N=56 m=0 Ft_m=0.000000000000000e+00 Fr_m=1.617022388437287e-04 psi(scri,y=0)=1.673320053485343e+00 psi(hrzn,y=0)=3.741657385409874e-01 test_err=0.000e+00
+           138100736  maximum resident set size
+=== S2_m0_N64.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 5.465484e+01, |D F| = 8.217231e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 1.407074e+00 (8.22e-14), 0 	 |D F| = 8.789742e-06
+ Newton: iter =   2 	 Number of bicgstab-steps =   7 	 |F| = 1.497456e-03 (8.22e-14), 0 	 |D F| = 6.088777e-09
+ Newton: iter =   3 	 Number of bicgstab-steps =  11 	 |F| = 1.354933e-06 (8.22e-14), 0 	 |D F| = 4.328224e-12
+ Newton: iter =   4 	 Number of bicgstab-steps =   9 	 |F| = 2.718678e-07 (8.22e-14), 1 	 |D F| = 1.396141e-14
+Time= 3.651e+00 s (Newton Iteration = 4)
+DIAG N=64 m=0 Ft_m=0.000000000000000e+00 Fr_m=1.617022354181051e-04 psi(scri,y=0)=1.673320053639152e+00 psi(hrzn,y=0)=3.741657388163220e-01 test_err=0.000e+00
+           191922176  maximum resident set size
+=== S2_m2_N12.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 8.850983e+00, |D F| = 8.404407e-01 
+ Newton: iter =   1 	 Number of bicgstab-steps =   2 	 |F| = 2.183770e-01 (8.40e-15), 0 	 |D F| = 3.047729e-04
+ Newton: iter =   2 	 Number of bicgstab-steps =   3 	 |F| = 2.380160e-04 (8.40e-15), 0 	 |D F| = 2.980999e-07
+ Newton: iter =   3 	 Number of bicgstab-steps =   4 	 |F| = 1.110894e-07 (8.40e-15), 0 	 |D F| = 9.683349e-11
+ Newton: iter =   4 	 Number of bicgstab-steps =   4 	 |F| = 6.927093e-11 (8.40e-15), 0 	 |D F| = 2.461784e-14
+ Newton: iter =   5 	 Number of bicgstab-steps =   5 	 |F| = 8.111241e-13 (8.40e-15), 1 	 |D F| = 1.405117e-16
+Time= 8.616e-02 s (Newton Iteration = 5)
+DIAG N=12 m=2 Ft_m=6.754534612094303e-06 Fr_m=3.359134219490986e-07 psi(scri,y=0)=-7.444510955814178e-02 psi(hrzn,y=0)=1.231531720541535e-03 test_err=0.000e+00
+            11960320  maximum resident set size
+=== S2_m2_N16.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 1.143677e+01, |D F| = 9.512035e-01 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 8.005417e-01 (9.51e-15), 0 	 |D F| = 4.717379e-04
+ Newton: iter =   2 	 Number of bicgstab-steps =   5 	 |F| = 1.452292e-03 (9.51e-15), 0 	 |D F| = 1.776852e-07
+ Newton: iter =   3 	 Number of bicgstab-steps =   6 	 |F| = 1.573886e-07 (9.51e-15), 0 	 |D F| = 5.454405e-11
+ Newton: iter =   4 	 Number of bicgstab-steps =   5 	 |F| = 8.353224e-11 (9.51e-15), 0 	 |D F| = 2.785824e-14
+ Newton: iter =   5 	 Number of bicgstab-steps =   6 	 |F| = 3.805449e-12 (9.51e-15), 1 	 |D F| = 1.961607e-16
+Time= 1.573e-01 s (Newton Iteration = 5)
+DIAG N=16 m=2 Ft_m=7.943922872478368e-06 Fr_m=-7.144514074258781e-07 psi(scri,y=0)=-7.456007969016136e-02 psi(hrzn,y=0)=1.179669066316951e-03 test_err=0.000e+00
+            16564224  maximum resident set size
+=== S2_m2_N20.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 1.464130e+01, |D F| = 1.050506e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 1.075608e+00 (1.05e-14), 0 	 |D F| = 5.180414e-04
+ Newton: iter =   2 	 Number of bicgstab-steps =   5 	 |F| = 1.359963e-04 (1.05e-14), 0 	 |D F| = 5.631298e-08
+ Newton: iter =   3 	 Number of bicgstab-steps =   6 	 |F| = 4.188730e-08 (1.05e-14), 0 	 |D F| = 2.659687e-11
+ Newton: iter =   4 	 Number of bicgstab-steps =   6 	 |F| = 2.138545e-11 (1.05e-14), 1 	 |D F| = 7.520849e-15
+Time= 2.558e-01 s (Newton Iteration = 4)
+DIAG N=20 m=2 Ft_m=8.142994740984566e-06 Fr_m=-1.284185092126310e-06 psi(scri,y=0)=-7.456804019827143e-02 psi(hrzn,y=0)=1.195361578265864e-03 test_err=0.000e+00
+            22659072  maximum resident set size
+=== S2_m2_N24.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 1.633239e+01, |D F| = 1.141236e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 4.985160e+00 (1.14e-14), 0 	 |D F| = 5.674317e-04
+ Newton: iter =   2 	 Number of bicgstab-steps =   5 	 |F| = 1.932627e-03 (1.14e-14), 0 	 |D F| = 2.370388e-07
+ Newton: iter =   3 	 Number of bicgstab-steps =   5 	 |F| = 7.835030e-07 (1.14e-14), 0 	 |D F| = 1.531250e-10
+ Newton: iter =   4 	 Number of bicgstab-steps =   7 	 |F| = 2.537084e-10 (1.14e-14), 0 	 |D F| = 5.385263e-14
+ Newton: iter =   5 	 Number of bicgstab-steps =   7 	 |F| = 5.033251e-11 (1.14e-14), 1 	 |D F| = 3.572531e-16
+Time= 4.370e-01 s (Newton Iteration = 5)
+DIAG N=24 m=2 Ft_m=8.053460837525672e-06 Fr_m=-1.323923647250826e-06 psi(scri,y=0)=-7.455162562387048e-02 psi(hrzn,y=0)=1.195635726437703e-03 test_err=0.000e+00
+            31490048  maximum resident set size
+=== S2_m2_N28.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 1.723570e+01, |D F| = 1.225282e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 4.636170e+00 (1.23e-14), 0 	 |D F| = 3.202929e-04
+ Newton: iter =   2 	 Number of bicgstab-steps =   4 	 |F| = 3.795088e-03 (1.23e-14), 0 	 |D F| = 1.780673e-07
+ Newton: iter =   3 	 Number of bicgstab-steps =  10 	 |F| = 6.209520e-08 (1.23e-14), 0 	 |D F| = 4.501665e-11
+ Newton: iter =   4 	 Number of bicgstab-steps =   6 	 |F| = 9.374911e-11 (1.23e-14), 1 	 |D F| = 6.060283e-15
+Time= 5.683e-01 s (Newton Iteration = 4)
+DIAG N=28 m=2 Ft_m=8.053479016058533e-06 Fr_m=-1.294018452140243e-06 psi(scri,y=0)=-7.455413643059988e-02 psi(hrzn,y=0)=1.194845509817728e-03 test_err=0.000e+00
+            42303488  maximum resident set size
+=== S2_m2_N32.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 1.891119e+01, |D F| = 1.303929e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 2.731168e+00 (1.30e-14), 0 	 |D F| = 1.898070e-04
+ Newton: iter =   2 	 Number of bicgstab-steps =   4 	 |F| = 2.581976e-03 (1.30e-14), 0 	 |D F| = 1.082361e-07
+ Newton: iter =   3 	 Number of bicgstab-steps =   8 	 |F| = 1.720128e-07 (1.30e-14), 0 	 |D F| = 9.874950e-11
+ Newton: iter =   4 	 Number of bicgstab-steps =   8 	 |F| = 4.784430e-10 (1.30e-14), 0 	 |D F| = 3.573609e-14
+ Newton: iter =   5 	 Number of bicgstab-steps =   9 	 |F| = 2.511553e-10 (1.30e-14), 1 	 |D F| = 3.952909e-16
+Time= 9.038e-01 s (Newton Iteration = 5)
+DIAG N=32 m=2 Ft_m=8.059431320892561e-06 Fr_m=-1.290929382407060e-06 psi(scri,y=0)=-7.455510035337611e-02 psi(hrzn,y=0)=1.194946857791868e-03 test_err=0.000e+00
+            57819136  maximum resident set size
+=== S2_m2_N36.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 2.103415e+01, |D F| = 1.378100e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 1.805054e+00 (1.38e-14), 0 	 |D F| = 1.311376e-04
+ Newton: iter =   2 	 Number of bicgstab-steps =   5 	 |F| = 9.858151e-04 (1.38e-14), 0 	 |D F| = 4.184710e-08
+ Newton: iter =   3 	 Number of bicgstab-steps =   9 	 |F| = 3.749164e-07 (1.38e-14), 0 	 |D F| = 3.362119e-11
+ Newton: iter =   4 	 Number of bicgstab-steps =   7 	 |F| = 7.972365e-10 (1.38e-14), 0 	 |D F| = 3.158678e-14
+ Newton: iter =   5 	 Number of bicgstab-steps =  11 	 |F| = 5.303281e-10 (1.38e-14), 1 	 |D F| = 3.833949e-16
+Time= 1.187e+00 s (Newton Iteration = 5)
+DIAG N=36 m=2 Ft_m=8.058407177178931e-06 Fr_m=-1.293383394319268e-06 psi(scri,y=0)=-7.455478321829562e-02 psi(hrzn,y=0)=1.194975733707904e-03 test_err=0.000e+00
+            74448896  maximum resident set size
+=== S2_m2_N40.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 2.288633e+01, |D F| = 1.448481e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 1.611300e+00 (1.45e-14), 0 	 |D F| = 1.031888e-04
+ Newton: iter =   2 	 Number of bicgstab-steps =   5 	 |F| = 7.950830e-03 (1.45e-14), 0 	 |D F| = 1.017472e-07
+ Newton: iter =   3 	 Number of bicgstab-steps =  11 	 |F| = 8.820417e-07 (1.45e-14), 0 	 |D F| = 2.813935e-11
+ Newton: iter =   4 	 Number of bicgstab-steps =   9 	 |F| = 1.272405e-09 (1.45e-14), 0 	 |D F| = 2.542796e-14
+ Newton: iter =   5 	 Number of bicgstab-steps =  13 	 |F| = 1.081339e-09 (1.45e-14), 1 	 |D F| = 4.773649e-16
+Time= 1.672e+00 s (Newton Iteration = 5)
+DIAG N=40 m=2 Ft_m=8.058210084771621e-06 Fr_m=-1.293184259056875e-06 psi(scri,y=0)=-7.455477488493947e-02 psi(hrzn,y=0)=1.194964924728097e-03 test_err=0.000e+00
+            95322112  maximum resident set size
+=== S2_m2_N48.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 2.634727e+01, |D F| = 1.579868e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 1.403454e+00 (1.58e-14), 0 	 |D F| = 4.407277e-05
+ Newton: iter =   2 	 Number of bicgstab-steps =   6 	 |F| = 3.170299e-03 (1.58e-14), 0 	 |D F| = 3.111915e-08
+ Newton: iter =   3 	 Number of bicgstab-steps =  17 	 |F| = 4.327516e-08 (1.58e-14), 0 	 |D F| = 8.426290e-12
+ Newton: iter =   4 	 Number of bicgstab-steps =  11 	 |F| = 4.835048e-09 (1.58e-14), 1 	 |D F| = 3.183793e-15
+Time= 2.641e+00 s (Newton Iteration = 4)
+DIAG N=48 m=2 Ft_m=8.058302492338396e-06 Fr_m=-1.293093722389472e-06 psi(scri,y=0)=-7.455479293832830e-02 psi(hrzn,y=0)=1.194965614907104e-03 test_err=0.000e+00
+           151896064  maximum resident set size
+=== S2_m2_N56.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 3.013807e+01, |D F| = 1.701141e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 1.540659e+00 (1.70e-14), 0 	 |D F| = 1.964431e-05
+ Newton: iter =   2 	 Number of bicgstab-steps =   5 	 |F| = 4.685274e-03 (1.70e-14), 0 	 |D F| = 1.962970e-08
+ Newton: iter =   3 	 Number of bicgstab-steps =  16 	 |F| = 1.582407e-07 (1.70e-14), 0 	 |D F| = 1.316148e-11
+ Newton: iter =   4 	 Number of bicgstab-steps =  15 	 |F| = 1.144436e-08 (1.70e-14), 1 	 |D F| = 5.354015e-15
+Time= 4.301e+00 s (Newton Iteration = 4)
+DIAG N=56 m=2 Ft_m=8.058298374837622e-06 Fr_m=-1.293093451725861e-06 psi(scri,y=0)=-7.455479246518021e-02 psi(hrzn,y=0)=1.194965481700847e-03 test_err=0.000e+00
+           223985664  maximum resident set size
+=== S2_m2_N64.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 3.398568e+01, |D F| = 1.814326e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 1.441398e+00 (1.81e-14), 0 	 |D F| = 8.989875e-06
+ Newton: iter =   2 	 Number of bicgstab-steps =   7 	 |F| = 1.581656e-03 (1.81e-14), 0 	 |D F| = 8.083103e-09
+ Newton: iter =   3 	 Number of bicgstab-steps =  19 	 |F| = 8.939500e-07 (1.81e-14), 0 	 |D F| = 6.466914e-12
+ Newton: iter =   4 	 Number of bicgstab-steps =  21 	 |F| = 2.200061e-08 (1.81e-14), 1 	 |D F| = 2.561609e-15
+Time= 6.644e+00 s (Newton Iteration = 4)
+DIAG N=64 m=2 Ft_m=8.058298417429498e-06 Fr_m=-1.293093765533848e-06 psi(scri,y=0)=-7.455479244818616e-02 psi(hrzn,y=0)=1.194965491830695e-03 test_err=0.000e+00
+           320569344  maximum resident set size
+=== S2_m10_N12.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 9.048333e+01, |D F| = 7.705697e-01 
+ Newton: iter =   1 	 Number of bicgstab-steps =   2 	 |F| = 2.188352e-01 (7.71e-15), 0 	 |D F| = 3.264877e-04
+ Newton: iter =   2 	 Number of bicgstab-steps =   5 	 |F| = 1.040027e-04 (7.71e-15), 0 	 |D F| = 2.214281e-07
+ Newton: iter =   3 	 Number of bicgstab-steps =   4 	 |F| = 7.522973e-08 (7.71e-15), 0 	 |D F| = 1.451558e-10
+ Newton: iter =   4 	 Number of bicgstab-steps =   5 	 |F| = 4.346769e-11 (7.71e-15), 0 	 |D F| = 1.069192e-13
+ Newton: iter =   5 	 Number of bicgstab-steps =   5 	 |F| = 6.774592e-14 (7.71e-15), 1 	 |D F| = 7.980633e-17
+Time= 8.780e-02 s (Newton Iteration = 5)
+DIAG N=12 m=10 Ft_m=1.250083484470485e-08 Fr_m=1.764268993701061e-08 psi(scri,y=0)=4.102282434237735e-06 psi(hrzn,y=0)=1.404909019400173e-08 test_err=0.000e+00
+            11993088  maximum resident set size
+=== S2_m10_N16.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 1.220448e+02, |D F| = 8.634245e-01 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 7.410889e-01 (8.63e-15), 0 	 |D F| = 4.468937e-04
+ Newton: iter =   2 	 Number of bicgstab-steps =   9 	 |F| = 1.959427e-04 (8.63e-15), 0 	 |D F| = 3.685513e-07
+ Newton: iter =   3 	 Number of bicgstab-steps =   4 	 |F| = 1.967474e-07 (8.63e-15), 0 	 |D F| = 2.646992e-10
+ Newton: iter =   4 	 Number of bicgstab-steps =   7 	 |F| = 5.051078e-11 (8.63e-15), 0 	 |D F| = 9.960472e-14
+ Newton: iter =   5 	 Number of bicgstab-steps =   6 	 |F| = 5.697410e-14 (8.63e-15), 1 	 |D F| = 3.742045e-17
+Time= 1.657e-01 s (Newton Iteration = 5)
+DIAG N=16 m=10 Ft_m=-5.381621894548428e-09 Fr_m=2.444317764105779e-08 psi(scri,y=0)=1.786891667251748e-06 psi(hrzn,y=0)=5.467364128222332e-10 test_err=0.000e+00
+            16564224  maximum resident set size
+=== S2_m10_N20.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 1.536062e+02, |D F| = 9.484243e-01 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 1.012119e+00 (9.48e-15), 0 	 |D F| = 4.770595e-04
+ Newton: iter =   2 	 Number of bicgstab-steps =   5 	 |F| = 5.894830e-04 (9.48e-15), 0 	 |D F| = 4.440216e-07
+ Newton: iter =   3 	 Number of bicgstab-steps =   9 	 |F| = 2.303008e-07 (9.48e-15), 0 	 |D F| = 9.167461e-11
+ Newton: iter =   4 	 Number of bicgstab-steps =   8 	 |F| = 4.140653e-11 (9.48e-15), 0 	 |D F| = 2.510306e-14
+ Newton: iter =   5 	 Number of bicgstab-steps =   9 	 |F| = 2.478774e-14 (9.48e-15), 1 	 |D F| = 2.270759e-17
+Time= 2.987e-01 s (Newton Iteration = 5)
+DIAG N=20 m=10 Ft_m=2.401876311091351e-10 Fr_m=2.114136144313578e-08 psi(scri,y=0)=7.849314594048330e-07 psi(hrzn,y=0)=8.721816211757102e-12 test_err=0.000e+00
+            22659072  maximum resident set size
+=== S2_m10_N24.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 1.849854e+02, |D F| = 1.027263e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 4.874625e+00 (1.03e-14), 0 	 |D F| = 5.214870e-04
+ Newton: iter =   2 	 Number of bicgstab-steps =   6 	 |F| = 4.695486e-04 (1.03e-14), 0 	 |D F| = 4.097128e-07
+ Newton: iter =   3 	 Number of bicgstab-steps =   8 	 |F| = 2.988518e-07 (1.03e-14), 0 	 |D F| = 8.040659e-11
+ Newton: iter =   4 	 Number of bicgstab-steps =  11 	 |F| = 5.326861e-11 (1.03e-14), 0 	 |D F| = 3.880255e-14
+ Newton: iter =   5 	 Number of bicgstab-steps =  12 	 |F| = 1.129623e-13 (1.03e-14), 1 	 |D F| = 3.762978e-17
+Time= 4.709e-01 s (Newton Iteration = 5)
+DIAG N=24 m=10 Ft_m=-2.629400332873689e-10 Fr_m=1.976808996116944e-08 psi(scri,y=0)=7.458805225241575e-07 psi(hrzn,y=0)=1.659681235648272e-13 test_err=0.000e+00
+            31490048  maximum resident set size
+=== S2_m10_N28.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 2.163054e+02, |D F| = 1.101142e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 4.517427e+00 (1.10e-14), 0 	 |D F| = 3.138278e-04
+ Newton: iter =   2 	 Number of bicgstab-steps =   5 	 |F| = 7.056620e-04 (1.10e-14), 0 	 |D F| = 2.961726e-07
+ Newton: iter =   3 	 Number of bicgstab-steps =  11 	 |F| = 3.285726e-07 (1.10e-14), 0 	 |D F| = 1.893008e-10
+ Newton: iter =   4 	 Number of bicgstab-steps =  11 	 |F| = 3.275869e-10 (1.10e-14), 0 	 |D F| = 1.677634e-13
+ Newton: iter =   5 	 Number of bicgstab-steps =  15 	 |F| = 2.360125e-13 (1.10e-14), 1 	 |D F| = 7.571558e-17
+Time= 7.114e-01 s (Newton Iteration = 5)
+DIAG N=28 m=10 Ft_m=8.984052682656540e-13 Fr_m=1.979029822554791e-08 psi(scri,y=0)=7.332356103923579e-07 psi(hrzn,y=0)=-1.870583772071027e-13 test_err=0.000e+00
+            42336256  maximum resident set size
+=== S2_m10_N32.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 2.476794e+02, |D F| = 1.170781e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 2.674355e+00 (1.17e-14), 0 	 |D F| = 1.826653e-04
+ Newton: iter =   2 	 Number of bicgstab-steps =   5 	 |F| = 2.048443e-03 (1.17e-14), 0 	 |D F| = 1.737925e-07
+ Newton: iter =   3 	 Number of bicgstab-steps =  15 	 |F| = 4.822001e-07 (1.17e-14), 0 	 |D F| = 1.569506e-10
+ Newton: iter =   4 	 Number of bicgstab-steps =  14 	 |F| = 1.241685e-09 (1.17e-14), 0 	 |D F| = 1.127847e-13
+ Newton: iter =   5 	 Number of bicgstab-steps =  20 	 |F| = 7.513131e-13 (1.17e-14), 1 	 |D F| = 1.551516e-17
+Time= 1.116e+00 s (Newton Iteration = 5)
+DIAG N=32 m=10 Ft_m=1.134215895777373e-11 Fr_m=1.976669977096165e-08 psi(scri,y=0)=7.308392485002305e-07 psi(hrzn,y=0)=-3.126504036058734e-13 test_err=0.000e+00
+            57950208  maximum resident set size
+=== S2_m10_N36.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 2.790832e+02, |D F| = 1.236815e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 1.792685e+00 (1.24e-14), 0 	 |D F| = 1.334353e-04
+ Newton: iter =   2 	 Number of bicgstab-steps =   8 	 |F| = 7.735878e-04 (1.24e-14), 0 	 |D F| = 1.021550e-07
+ Newton: iter =   3 	 Number of bicgstab-steps =  19 	 |F| = 1.576511e-07 (1.24e-14), 0 	 |D F| = 9.795556e-11
+ Newton: iter =   4 	 Number of bicgstab-steps =  15 	 |F| = 6.878727e-10 (1.24e-14), 0 	 |D F| = 6.378781e-14
+ Newton: iter =   5 	 Number of bicgstab-steps =  26 	 |F| = 1.247207e-12 (1.24e-14), 1 	 |D F| = 6.138935e-17
+Time= 1.620e+00 s (Newton Iteration = 5)
+DIAG N=36 m=10 Ft_m=1.470204985179364e-11 Fr_m=1.976697054010224e-08 psi(scri,y=0)=7.304851448763295e-07 psi(hrzn,y=0)=-3.339548599512201e-13 test_err=0.000e+00
+            74432512  maximum resident set size
+=== S2_m10_N40.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 3.104624e+02, |D F| = 1.299722e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 1.598841e+00 (1.30e-14), 0 	 |D F| = 1.026820e-04
+ Newton: iter =   2 	 Number of bicgstab-steps =   8 	 |F| = 1.669606e-03 (1.30e-14), 0 	 |D F| = 7.177615e-08
+ Newton: iter =   3 	 Number of bicgstab-steps =  23 	 |F| = 9.067333e-08 (1.30e-14), 0 	 |D F| = 3.773931e-11
+ Newton: iter =   4 	 Number of bicgstab-steps =  26 	 |F| = 1.049867e-11 (1.30e-14), 1 	 |D F| = 2.548789e-15
+Time= 1.975e+00 s (Newton Iteration = 4)
+DIAG N=40 m=10 Ft_m=1.547279704285134e-11 Fr_m=1.976705732681694e-08 psi(scri,y=0)=7.304247115710289e-07 psi(hrzn,y=0)=-3.369208720876145e-13 test_err=0.000e+00
+            96976896  maximum resident set size
+=== S2_m10_N48.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 3.731953e+02, |D F| = 1.417609e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 1.364896e+00 (1.42e-14), 0 	 |D F| = 4.451890e-05
+ Newton: iter =   2 	 Number of bicgstab-steps =  26 	 |F| = 9.796843e-05 (1.42e-14), 0 	 |D F| = 3.348905e-08
+ Newton: iter =   3 	 Number of bicgstab-steps =  20 	 |F| = 8.439322e-07 (1.42e-14), 0 	 |D F| = 2.891762e-11
+ Newton: iter =   4 	 Number of bicgstab-steps =  45 	 |F| = 1.734020e-10 (1.42e-14), 0 	 |D F| = 2.692804e-14
+ Newton: iter =   5 	 Number of bicgstab-steps =  37 	 |F| = 6.077206e-12 (1.42e-14), 1 	 |D F| = 1.044721e-17
+Time= 5.259e+00 s (Newton Iteration = 5)
+DIAG N=48 m=10 Ft_m=1.553733637407638e-11 Fr_m=1.976700055487487e-08 psi(scri,y=0)=7.304170822898916e-07 psi(hrzn,y=0)=-3.364694313233210e-13 test_err=0.000e+00
+           153190400  maximum resident set size
+=== S2_m10_N56.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 4.359437e+02, |D F| = 1.526764e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 1.489851e+00 (1.53e-14), 0 	 |D F| = 1.965838e-05
+ Newton: iter =   2 	 Number of bicgstab-steps =  45 	 |F| = 1.536095e-04 (1.53e-14), 0 	 |D F| = 1.586177e-08
+ Newton: iter =   3 	 Number of bicgstab-steps =  39 	 |F| = 8.675800e-08 (1.53e-14), 0 	 |D F| = 5.581604e-12
+ Newton: iter =   4 	 Number of bicgstab-steps =  35 	 |F| = 4.995298e-10 (1.53e-14), 1 	 |D F| = 4.196459e-15
+Time= 7.607e+00 s (Newton Iteration = 4)
+DIAG N=56 m=10 Ft_m=1.554094258470314e-11 Fr_m=1.976700786305131e-08 psi(scri,y=0)=7.304166814307462e-07 psi(hrzn,y=0)=-3.365436519613167e-13 test_err=0.000e+00
+           225787904  maximum resident set size
+=== S2_m10_N64.log
+ Newton Raphson Method (ROW_SCALING = 1): Initial Residual: 	 |F| = 4.986904e+02, |D F| = 1.628821e+00 
+ Newton: iter =   1 	 Number of bicgstab-steps =   1 	 |F| = 1.402340e+00 (1.63e-14), 0 	 |D F| = 8.924079e-06
+ Newton: iter =   2 	 Number of bicgstab-steps = 122 	 |F| = 3.020747e-05 (1.63e-14), 0 	 |D F| = 6.416633e-09
+ Newton: iter =   3 	 Number of bicgstab-steps =  37 	 |F| = 5.640583e-08 (1.63e-14), 0 	 |D F| = 3.059292e-12
+ Newton: iter =   4 	 Number of bicgstab-steps =  46 	 |F| = 4.309755e-10 (1.63e-14), 1 	 |D F| = 3.019926e-15
+Time= 1.507e+01 s (Newton Iteration = 4)
+DIAG N=64 m=10 Ft_m=1.554054070199320e-11 Fr_m=1.976700783083219e-08 psi(scri,y=0)=7.304168035960534e-07 psi(hrzn,y=0)=-3.365359257372810e-13 test_err=0.000e+00
+           316948480  maximum resident set size
