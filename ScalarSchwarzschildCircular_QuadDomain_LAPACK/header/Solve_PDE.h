@@ -188,6 +188,7 @@ double get_ToyScndOrdSource(parameters *par, complex_sigma_derivs phi_Phys, comp
 void get_ToyScndOrdSource_L2Norm(parameters *par, int iDom, derivs_2D Sol, double *L2_Toy2ndSource_RR, double *L2_Toy2ndSource_SR);
 double complex Get_phi_From_v(parameters *par, double sigma, double y, double complex V);
 void Get_SelfForce_Ft_m(parameters *par, double *X, double complex *Ft_m_bulk, double complex *Ft_m_equator);
+void Get_EnergyFlux(parameters *par, double *X);
 void Get_SelfForce_Fr_m(parameters *par, double *X, double complex *Fr_m_bulk, double complex *Fr_m_equator);
 
 

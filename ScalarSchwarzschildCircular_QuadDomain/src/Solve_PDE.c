@@ -63,6 +63,7 @@ int main()
 				output_Solution(&par, X);
 				output_SpecCoef(&par, X);	
 				output_SelfForce(&par, X);
+				Get_EnergyFlux(&par, X);
 				if(par.TEST_Func_FLAG==1){
 					output_test_function(&par);
 					output_test_function_error(&par, X);
