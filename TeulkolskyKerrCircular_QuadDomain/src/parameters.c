@@ -76,8 +76,9 @@ void set_parameters(parameters *par, int N, int m, double r0_over_M, double a_ov
 	
 	(*par).SOLVER_METHOD = 0;
 		
-	int N1, N2;
-	N1=N;
+	int N1, N1_ptcl, N2;
+	N1=N/2;      //chi_1 of D0, D3: sigma direction
+	N1_ptcl=N;   //chi_1 of D1, D2: around the particle (D1 and D2 are glued node by node in j1, so equal)
 	N2=N;
 
 	(*par).Dom_scri = 0;
@@ -109,7 +110,7 @@ void set_parameters(parameters *par, int N, int m, double r0_over_M, double a_ov
 	iDom = (*par).Dom_bulk;
 	//DIRECTION 1
 	sprintf((*par).grid_1[iDom], "Lobatto"); //Grid 
-	(*par).N1[iDom]   =  N1 ; //Resolution 
+	(*par).N1[iDom]   =  N1_ptcl ; //Resolution 
 
 	
 	
@@ -128,7 +129,7 @@ void set_parameters(parameters *par, int N, int m, double r0_over_M, double a_ov
 	iDom = (*par).Dom_ptcl;
 	//DIRECTION 1
 	sprintf((*par).grid_1[iDom], "Lobatto"); //Grid 
-	(*par).N1[iDom]   =  N1 ; //Resolution 
+	(*par).N1[iDom]   =  N1_ptcl ; //Resolution 
 	
 	(*par).AnMR_x_boundary_1[iDom]= 1.; //AnMR at Left (-1) or Right (1) Boundary
 	(*par).AnMR_kappa_1[iDom] = 0.; //AnMR Parameter
