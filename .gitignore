@@ -5,3 +5,6 @@
 
 # Object files of the builds
 **/obj/*.o
+
+# Private working log for Claude Code (kept locally, not shared)
+CLAUDE.md
