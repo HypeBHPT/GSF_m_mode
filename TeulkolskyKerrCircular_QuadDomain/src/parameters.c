@@ -9,10 +9,27 @@ void set_parameters(parameters *par, int N, int m, double r0_over_M, double a_ov
 	// Mode m of a retrograde orbit corresponds to mode -m in the convention a >= 0 with Omega_phi < 0.
 	(*par).rho_min=0.;
 	(*par).a_over_M = a_over_M; //Black Hole spin in units of M (signed)
-	(*par).r0_over_M = r0_over_M; //Particle's orbital radius in units of M
 	if( fabs(a_over_M) >= 1. ){
 		fprintf(stderr, "Error in set_parameters: |a/M| = %lf must be < 1\n", fabs(a_over_M));
 		exit(1);
+	}
+
+	// ORBIT_FLAG 0: r0_over_M is the Boyer-Lindquist orbital radius.
+	// ORBIT_FLAG 1: r0_over_M is the Schwarzschild radius r_S with the same orbital frequency, M Omega0 = (r_S/M)^(-3/2);
+	//               the Kerr radius follows from M Omega0 = 1/((r0/M)^(3/2) + a/M): r0 = (r_S^(3/2) - a)^(2/3) (a signed).
+	int ORBIT_FLAG = 0;
+	if( ORBIT_FLAG == 1 )
+		(*par).r0_over_M = pow( pow(r0_over_M, 1.5) - a_over_M, 2./3. );
+	else
+		(*par).r0_over_M = r0_over_M; //Particle's orbital radius in units of M
+	{
+		// ISCO (Bardeen, Press, Teukolsky 1972), signed a: a > 0 prograde, a < 0 retrograde
+		double a = a_over_M,
+			   Z1 = 1. + cbrt(1. - sqr(a))*( cbrt(1. + a) + cbrt(1. - a) ),
+			   Z2 = sqrt( 3.*sqr(a) + sqr(Z1) ),
+			   r_isco = 3. + Z2 - copysign( sqrt( (3. - Z1)*(3. + Z1 + 2.*Z2) ), a );
+		if( (*par).r0_over_M < r_isco )
+			printf("WARNING in set_parameters: r0/M = %lf is below the ISCO r_isco/M = %lf for a/M = %lf (unstable circular orbit)\n", (*par).r0_over_M, r_isco, a);
 	}
 
 	(*par).rh_over_M = 1. + sqrt( 1. - sqr((*par).a_over_M) ); //Event Horizon radius in units of M
