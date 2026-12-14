@@ -8,7 +8,7 @@ void set_parameters(parameters *par, int N, int m, double r0_over_M, double a_ov
 	// Orbit orientation (Ref. 7, Sec. III A): the spin a takes both signs and phi is oriented with the particle (Omega_phi > 0).
 	// a > 0: prograde orbit; a < 0: retrograde orbit. kappa, Omega_h and phi_*(sigma) carry the sign of a.
 	// Mode m of a retrograde orbit corresponds to mode -m in the convention a >= 0 with Omega_phi < 0.
-	(*par).rho_min=0.9;
+	(*par).rho_min=0.;
 	(*par).a_over_M = a_over_M; //Black Hole spin in units of M (signed)
 	if( fabs(a_over_M) >= 1. ){
 		fprintf(stderr, "Error in set_parameters: |a/M| = %lf must be < 1\n", fabs(a_over_M));
@@ -96,10 +96,11 @@ void set_parameters(parameters *par, int N, int m, double r0_over_M, double a_ov
 	// 1: Direct LU Inversion
 	// 2: Iterative BiCGStab w/ FinDif Preconditioner
 	
-	(*par).SOLVER_METHOD = 1;
+	(*par).SOLVER_METHOD = 2;
 		
-	int N1, N2;
-	N1=N;
+	int N1, N1_ptcl, N2;
+	N1=N/2;      //chi_1 of D0, D3: sigma direction
+	N1_ptcl=N;   //chi_1 of D1, D2: around the particle (D1 and D2 are glued node by node in j1, so equal)
 	N2=N;
 
 	(*par).Dom_scri = 0;
@@ -131,7 +132,7 @@ void set_parameters(parameters *par, int N, int m, double r0_over_M, double a_ov
 	iDom = (*par).Dom_bulk;
 	//DIRECTION 1
 	sprintf((*par).grid_1[iDom], "Lobatto"); //Grid 
-	(*par).N1[iDom]   =  N1 ; //Resolution 
+	(*par).N1[iDom]   =  N1_ptcl ; //Resolution 
 
 	
 	
@@ -150,7 +151,7 @@ void set_parameters(parameters *par, int N, int m, double r0_over_M, double a_ov
 	iDom = (*par).Dom_ptcl;
 	//DIRECTION 1
 	sprintf((*par).grid_1[iDom], "Lobatto"); //Grid 
-	(*par).N1[iDom]   =  N1 ; //Resolution 
+	(*par).N1[iDom]   =  N1_ptcl ; //Resolution 
 	
 	(*par).AnMR_x_boundary_1[iDom]= 1.; //AnMR at Left (-1) or Right (1) Boundary
 	(*par).AnMR_kappa_1[iDom] = 0.; //AnMR Parameter

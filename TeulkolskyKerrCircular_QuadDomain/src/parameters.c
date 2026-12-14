@@ -1,7 +1,7 @@
 #include "Solve_PDE.h"
 
 void set_parameters(parameters *par, int N, int m, double r0_over_M, double a_over_M){
-	(*par).TEST_Func_FLAG = 1;	//0: No Test Function; 1: Test Function
+	(*par).TEST_Func_FLAG = 0;	//0: No Test Function; 1: Test Function
 
 	//INPUT PHYSICAL PARAMETERS------------------------------------
 	// Orbit orientation (Ref. 7, Sec. III A): the spin a takes both signs and phi is oriented with the particle (Omega_phi > 0).
@@ -91,7 +91,7 @@ void set_parameters(parameters *par, int N, int m, double r0_over_M, double a_ov
 	// 1: Direct LU Inversion
 	// 2: Iterative BiCGStab w/ FinDif Preconditioner
 	
-	(*par).SOLVER_METHOD = 0;
+	(*par).SOLVER_METHOD = 2;
 		
 	int N1, N1_ptcl, N2;
 	N1=N/2;      //chi_1 of D0, D3: sigma direction

@@ -1,16 +1,17 @@
 Puncture and effective source for Psi4 (s = -2), circular equatorial orbits in Kerr
 ====================================================================================
 
-Barry Wardell and Sam Upton (2025). Mathematica derivation: Notebooks/m-modeEffectiveSource (top level of the
-repository; PunctureDerivation/README.md describes the workflow).
+Barry Wardell and Sam Upton (2025). The Mathematica derivation is not part of this repository: it is the
+folder Notebooks/m-modeEffectiveSource of Brad Cownden's Teukolsky code repository (a git submodule there,
+from the SecondOrderSelfForce repository; PunctureDerivation/README.md in it describes the workflow).
 
 Origin
 ------
-kerr-circular-comoving_C.c and effsource_comoving_C.h are taken from
-TeukolskyKerrCircular_BradCode/ANSORG_2D_QuadDomain/puncture_tests/ (there restored unchanged from Brad's git
-c367a4b, the last double-precision version). This is a copy, not a submodule: once the upstream repository
-is known (possibly the one of Notebooks/m-modeEffectiveSource), it should become a git submodule, as
-ExternalCodes/ScalarFieldKerr_EffectiveSource in ScalarKerrCircular_QuadDomain.
+kerr-circular-comoving_C.c and effsource_comoving_C.h are taken from ANSORG_2D_QuadDomain/puncture_tests/
+of Brad Cownden's Teukolsky code (restored there unchanged from his git c367a4b, the last double-precision
+version; that code is not part of this repository). This is a copy, not a submodule: once the upstream
+repository of the C files is known (possibly the SecondOrderSelfForce repository), it should become a git
+submodule, as ExternalCodes/ScalarFieldKerr_EffectiveSource in ScalarKerrCircular_QuadDomain.
 
 Changes in this copy:
  - hype_2F1 (from Barry's scalar kerr-circular-comoving.c, EffectiveSource commit dacc0e0) replaces
