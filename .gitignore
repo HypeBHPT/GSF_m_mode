@@ -2,3 +2,6 @@
 # The placeholder empty.txt keeps the folder in the repository.
 **/InputData/*
 !**/InputData/empty.txt
+
+# Object files of the builds
+**/obj/*.o
