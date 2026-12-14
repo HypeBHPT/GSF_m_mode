@@ -1,0 +1,4 @@
+# Input data (puncture, effective source, boundary data) is always computed locally: never commit it.
+# The placeholder empty.txt keeps the folder in the repository.
+**/InputData/*
+!**/InputData/empty.txt
